@@ -1,6 +1,6 @@
 // Service worker for the offline web app / iOS home-screen app. The build copies this to <app root>/sw.js.
 // Everything the game needs (UI, JS engine, model weights) is precached, so it runs with no network at all.
-const CACHE_NAME = 'scopone-offline-v10';
+const CACHE_NAME = 'scopone-offline-v11';
 const ASSETS = [
   './',
   'index.html',
@@ -39,7 +39,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((hit) => hit || fetch(event.request).then((resp) => {
+    caches.open(CACHE_NAME).then((cache) => cache.match(event.request)).then((hit) => hit || fetch(event.request).then((resp) => {
       if (resp && resp.status === 200 && resp.type === 'basic') {
         const copy = resp.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));

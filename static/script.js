@@ -3118,11 +3118,44 @@ setupOwnCardDrag();
 
 loadSettings();
 
+// The offline app could not start (e.g. a broken update of its offline copy): say why, and repair by dropping the
+// offline copy and loading everything again (by itself once, if there is a network)
+async function repairApp() {
+  try {
+    for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister();
+    for (const k of await caches.keys()) await caches.delete(k);
+  } catch (e) { /* reload anyway */ }
+  location.reload();
+}
+
+function showBootError(err) {
+  console.error('App start failed', err);
+  const auto = navigator.onLine && !sessionStorage.getItem('scopone.repaired');
+  const box = document.createElement('div');
+  box.className = 'pregame-box';
+  box.style.cssText = 'max-width:420px;margin:auto';
+  box.innerHTML = `<h2>Scopone could not start</h2>
+    <p class="subtitle">${auto ? 'Repairing the app…' : 'Tap Repair while online: the app is downloaded again.'}</p>
+    <p class="subtitle" style="font-size:0.75rem;color:#888;word-break:break-word">${_esc(String(err && err.message || err))}</p>
+    <button class="pregame-btn green" onclick="sessionStorage.setItem('scopone.repaired','1'); repairApp()">Repair</button>`;
+  const pre = document.getElementById('pregame');
+  document.querySelectorAll('.pregame-screen').forEach(s => s.classList.remove('active'));
+  pre.classList.remove('hidden');
+  pre.appendChild(box);
+  if (auto) { sessionStorage.setItem('scopone.repaired', '1'); repairApp(); }
+}
+
 // ── Init ───────────────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', async () => {
   // Offline app: run the game engine and AI in the browser instead of talking to a server
   if (window.SCOPONE_OFFLINE) {
-    const { install } = await import('./offline/backend.js');
+    let install;
+    try {
+      ({ install } = await import('./offline/backend.js'));
+    } catch (e) {
+      showBootError(e);
+      return;
+    }
     install();
     document.body.classList.add('offline-app');
     myPlayerId = 'local-player';
