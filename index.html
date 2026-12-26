@@ -278,6 +278,14 @@
 <script>
 // Register service worker for PWA support
 if ('serviceWorker' in navigator) {
+  // When an update takes over, this page still runs the old code: reload once, at once if no game is on,
+  // otherwise when the player goes back to the main menu (see backToMainMenu)
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      window._swUpdated = true;
+      if (typeof gameState === 'undefined' || !gameState) location.reload();
+    });
+  }
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(window.SCOPONE_OFFLINE ? 'sw.js' : '/static/sw.js')
       .then((registration) => {

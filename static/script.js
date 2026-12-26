@@ -3005,6 +3005,7 @@ function dismissFinalBreakdown() {
 }
 
 function backToMainMenu() {
+  if (window._swUpdated) { location.reload(); return; }   // an app update arrived during the game
   document.getElementById('breakdown-panel').classList.remove('visible');
   document.getElementById('app').classList.remove('visible');
   document.getElementById('pregame').classList.remove('hidden');
