@@ -5,8 +5,8 @@
   --text-scale: 1;
   --card-scale: 1;
   /* One card size for every card on screen (hands, table, animation ghosts) */
-  --cw: calc(clamp(38px, min(14.5vw, 12vh), 84px) * var(--card-scale));
-  --ch: calc(var(--cw) * 1.444);
+  --cw: calc(clamp(34px, min(14.5vw, 10.5vh), 76px) * var(--card-scale));
+  --ch: calc(var(--cw) * 1.65);   /* the Neapolitan cards' proportions (keep in sync with CARD_RATIO in script.js) */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
@@ -160,14 +160,89 @@ body:not(.hints-off) #seat-0.my-turn .turn-hint { display: inline; }
 #seat-3 .hand-h .card:not(.card-back) + .card:not(.card-back) { margin-top: calc(var(--ch) * -0.55); }
 #seat-1 .seat-tag, #seat-3 .seat-tag { top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; }
 
-/* Taken-card piles (one per team), in the side columns */
+/* Taken-card piles (one per team), in a free corner: placed by pileCenter() clear of hands and the table.
+   Pile cards are drawn at 0.75x (keep in sync with PILE_SCALE in script.js). Tap a pile to square it up. */
 #piles { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
-.pile { position: absolute; width: 0; height: 0; display: none; }
-.pile .card { position: absolute; left: calc(var(--cw) * -0.5); top: calc(var(--ch) * -0.5); transition: transform 320ms ease; box-shadow: 0 1px 3px rgba(0,0,0,0.55); }
+.pile { position: absolute; width: 0; height: 0; display: none; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pile.pressed { animation: pile-press 180ms ease-out; }
+@keyframes pile-press { 50% { transform: scale(0.93); } }
+.pile .card { --w: calc(var(--cw) * 0.75); position: absolute; left: calc(var(--w) * -0.5); top: calc(var(--w) * -0.825); cursor: pointer; transition: transform 320ms ease; box-shadow: 0 1px 3px rgba(0,0,0,0.55); }
 .pile .card.fresh { animation: pile-in 200ms ease-out; }
 @keyframes pile-in { from { opacity: 0; } to { opacity: 1; } }
-.pile-count { display: none; position: absolute; top: calc(var(--ch) * 0.5 + 4px); left: 0; transform: translateX(-50%); font-size: 0.72rem; font-weight: 700; background: rgba(0,0,0,0.6); padding: 0 7px; border-radius: 9px; color: #fff; z-index: 99; }
+.pile-count { display: none; position: absolute; top: calc(var(--cw) * 0.619 + 4px); left: 0; transform: translateX(-50%); font-size: 0.72rem; font-weight: 700; background: rgba(0,0,0,0.6); padding: 0 7px; border-radius: 9px; color: #fff; z-index: 99; }
 body.pile-counts .pile-count { display: block; }
+
+/* Dealing mini-game: a 3D table seen from your seat (built by runDeal in script.js). Above the hands, below the
+   floating buttons; the layer blocks browser gestures (pull-to-refresh, swipe back) while you deal. */
+#deal-layer { position: absolute; inset: 0; z-index: 6; display: none; overflow: hidden; border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 30%, #3a2c22 0%, #231a14 70%, #17110d 100%); touch-action: none;
+  transition: opacity 350ms ease; }
+#deal-layer.active { display: block; }
+#deal-layer.leaving { opacity: 0; }
+body.dealing { overscroll-behavior: none; }
+body.dealing #piles, body.dealing #move-log { visibility: hidden; }
+.deal-scene { position: absolute; inset: 0; perspective-origin: 50% 40%; }
+.deal-table {
+  position: absolute; left: 0; top: 0; transform-origin: 50% 100%; transform-style: preserve-3d;
+  background: radial-gradient(ellipse at 50% 50%, #2f7a2f 0%, #1f5f1f 65%, #184c18 100%);
+  border-radius: 18px; box-shadow: 0 0 0 10px #5a3a22, 0 0 0 13px #3b2414, 0 30px 60px rgba(0,0,0,0.6);
+}
+.deal-table > * { position: absolute; left: 0; top: 0; }
+.deal-corner { width: 1px; height: 1px; }
+.deal-zonemap { pointer-events: none; transform: translateZ(0.1px); border-radius: 18px; image-rendering: auto; }
+
+/* Cards: a back and a face, back to back */
+.deal-card3d { width: var(--cw); height: var(--ch); transform-style: preserve-3d; pointer-events: none; will-change: transform; }
+.deal-card3d .dface { position: absolute !important; inset: 0; margin: 0 !important; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.deal-card3d .dfront { transform: rotateY(180deg); }
+.deal-card3d .dback { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); }
+.deal-card3d.misplaced { pointer-events: auto; cursor: pointer; }
+/* Where you hold a card you are about to throw (its spin comes from there): see GRIP in script.js */
+.grip-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: rgba(255, 214, 64, 0.95); box-shadow: 0 0 0 2px rgba(0,0,0,0.45); transform: translateZ(1px); }
+.deal-card3d.dealt { pointer-events: auto; cursor: pointer; }
+.deal-card3d.misplaced .dface { outline: 3px solid rgba(255,80,80,0.9); outline-offset: 1px; }
+.deal-unknown { display: flex; align-items: center; justify-content: center; font: 700 calc(var(--cw) * 0.5) Georgia, serif; color: #8a7a40; }
+.deal-shadow { width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * 0.11); background: rgba(0,0,0,0.85); filter: blur(3px); pointer-events: none; }
+
+/* The deck in front of the dealer */
+.deal-deck3d { width: 0; height: 0; transform-style: preserve-3d; }
+.deal-deck3d .card { position: absolute; left: calc(var(--cw) * -0.5); top: calc(var(--ch) * -0.5); }
+.deal-deck3d .card:nth-child(1) { transform: translateZ(1px); }
+.deal-deck3d .card:nth-child(2) { transform: translateZ(2.5px); }
+.deal-deck3d .card:nth-child(3) { transform: translateZ(4px); }
+.deal-deck3d.mine .card { pointer-events: auto; cursor: grab; touch-action: none; }
+.deal-deck3d.mine .card:nth-child(3) { box-shadow: 0 0 0 2px rgba(255,215,0,0.7), 1px 2px 5px rgba(0,0,0,0.35); }
+.deal-count { position: absolute; top: calc(var(--ch) * 0.5 + 6px); left: 0; transform: translateX(-50%) translateZ(5px); font-size: 0.8rem; font-weight: 700; background: rgba(0,0,0,0.6); padding: 0 8px; border-radius: 9px; color: #fff; white-space: nowrap; }
+
+/* The other players, sitting at the table (upright, facing you) */
+.deal-avatar { transform-origin: 50% 100%; pointer-events: none; }
+.deal-avatar .av-head { position: absolute; left: 50%; top: 4%; width: 38%; height: 32%; transform: translateX(-50%); border-radius: 50%; background: #e8c4a0; box-shadow: inset -4px -5px 0 rgba(0,0,0,0.12); }
+.deal-avatar .av-body { position: absolute; left: 4%; right: 4%; top: 33%; bottom: 0; border-radius: 50% 50% 14% 14% / 38% 38% 8% 8%; box-shadow: inset 0 -12px 18px rgba(0,0,0,0.3), inset 0 6px 8px rgba(255,255,255,0.12); }
+.deal-avatar .av-body::before { content: ''; position: absolute; left: 50%; top: 0; width: 22%; height: 16%; transform: translateX(-50%); border-radius: 0 0 50% 50%; background: #e8c4a0; }
+.deal-avatar.av-t0 .av-body { background: #2a5a8a; } .deal-avatar.av-t1 .av-body { background: #8a2a2a; }
+.deal-avatar .av-name { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); font-size: 0.75rem; font-weight: 700; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.deal-avatar.dealer .av-name { color: #ffd700; }
+
+.deal-badge { min-width: 38px; text-align: center; padding: 4px 10px; border-radius: 14px; font-weight: 800; font-size: 1rem; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+.deal-badge.good { background: #2e8b3e; } .deal-badge.ok { background: #b58a17; } .deal-badge.bad { background: #a33; }
+
+#deal-hud {
+  position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 2;
+  display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 100px); text-align: center; pointer-events: none;
+  font-size: 0.8rem; color: #eee; background: rgba(0,0,0,0.6); padding: 4px 6px 4px 12px; border-radius: 16px;
+}
+#deal-auto { white-space: nowrap; flex-shrink: 0; pointer-events: auto; border: none; border-radius: 12px; padding: 4px 10px; background: #2d6a2d; color: #fff; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+
+/* Arc and spin controls */
+#deal-controls { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: flex; flex-direction: column; gap: 4px;
+  background: rgba(0,0,0,0.55); padding: 6px 10px; border-radius: 12px; color: #eee; font-size: 0.78rem; }
+#deal-controls label { display: flex; align-items: center; gap: 6px; }
+#deal-controls label span { width: 30px; }
+#deal-controls input[type=range] { width: min(130px, 28vw); accent-color: #ffd700; touch-action: pan-x; }
+#deal-controls b { min-width: 40px; font-weight: 600; }
+#deal-controls small { color: #aaa; font-size: 0.65rem; }
+@media (hover: none) { #deal-controls small { display: none; } }
 
 /* Floating buttons + collapsible match info */
 .float-btn {
@@ -230,34 +305,21 @@ body.pile-counts .pile-count { display: block; }
 .card {
   --w: var(--cw);
   width: var(--w);
-  height: calc(var(--w) * 1.444);
-  background: #fdf6e0;
-  border: 1.5px solid #c8b060;
-  border-radius: calc(var(--w) * 0.11);
+  height: calc(var(--w) * 1.65);
+  background: #fff center / 100% 100% no-repeat;   /* the face image is set by makeCard */
+  border: 1px solid #b9b2a0;
+  border-radius: calc(var(--w) * 0.07);
   box-shadow: 1px 2px 5px rgba(0,0,0,0.35);
-  display: flex; flex-direction: column; justify-content: flex-start;
-  padding: calc(var(--w) * 0.05) calc(var(--w) * 0.07);
+  overflow: hidden;
   cursor: default; position: relative; user-select: none; -webkit-user-select: none; flex-shrink: 0;
 }
 .card.red  { color: #aa1111; }
 .card.black { color: #111; }
-.card-corner { display: flex; flex-direction: row; align-items: center; gap: calc(var(--w) * 0.02); line-height: 1; }
-.corner-val { font-size: calc(var(--w) * 0.27); font-weight: 700; font-family: Georgia, serif; line-height: 1; }
-.corner-suit-icon { width: calc(var(--w) * 0.22); height: calc(var(--w) * 0.22); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.corner-suit-icon svg { width: 100%; height: 100%; }
-.card-corner.bottom { transform: rotate(180deg); align-self: flex-end; }
-.card-body { flex: 1; position: relative; min-height: 0; }
-.pip { position: absolute; display: flex; align-items: center; justify-content: center; }
-.pip svg { width: 100%; height: 100%; }
-.card-face { width: 100%; height: 100%; }
-.card-face svg { width: 100%; height: 100%; }
 
 .card-back {
-  background: linear-gradient(135deg, #1a3a7a 25%, #1e4a9a 25%, #1e4a9a 50%, #1a3a7a 50%, #1a3a7a 75%, #1e4a9a 75%);
-  background-size: 14px 14px;
-  border: 1.5px solid #555;
+  background-image: var(--card-back-img, url(cards/back.webp));   /* set by applySettings (card style) */
+  border: 1px solid #555;
 }
-.card-back::after { content: ''; position: absolute; inset: calc(var(--w) * 0.07); border: 1px solid rgba(255,255,255,0.2); border-radius: calc(var(--w) * 0.05); }
 
 /* Playable cards ("suggestions" can be switched off in Settings) */
 .card.valid { cursor: pointer; touch-action: none; }
@@ -323,6 +385,9 @@ body:not(.hints-off) .card.valid { border-color: #4da6ff; box-shadow: 0 0 0 1px 
 .breakdown-table th { color: #aaa; font-weight: 500; border-bottom: 1px solid #444; }
 .breakdown-table td.winner { color: #6de06d; font-weight: 700; }
 .breakdown-table td.loser  { color: #aaa; }
+/* Expected points: what the bot-only replays of this deal gave each team (see renderReview) */
+.breakdown-table .xp { color: #8fb8d8; font-size: 0.85em; font-weight: 400; }
+.breakdown-table th.xp { font-size: 0.8em; }
 .breakdown-details-btn, .breakdown-close, .breakdown-menu-btn {
   display: block; width: 100%; margin-top: 10px; padding: 11px; min-height: 46px;
   border: none; border-radius: 8px; color: #fff; font-size: 1rem; cursor: pointer;
@@ -340,8 +405,59 @@ body.offline-app .online-only { display: none !important; }
 body.eval-mode .eye-btn { display: none; }
 #eval-summary table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.8rem; }
 #eval-summary th, #eval-summary td { text-align: center; padding: 2px 4px; border-bottom: 1px solid #333; }
+/* End of game: you compared with the reference bot playing your seats on the same deals (renderReview) */
+#review-summary { margin-top: 12px; font-size: 0.85rem; color: #ccc; line-height: 1.45; }
+#review-summary .rv-delta { font-size: 1.05rem; font-weight: 700; margin: 4px 0; }
+#review-summary .rv-delta.good { color: #7fd17f; }
+#review-summary .rv-delta.bad { color: #f08a7a; }
+#review-summary table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.8rem; }
+#review-summary th, #review-summary td { text-align: center; padding: 2px 4px; border-bottom: 1px solid #333; }
+#review-summary td:first-child, #review-summary th:first-child { text-align: left; }
+#review-summary .rv-note { color: #999; font-size: 0.75rem; margin-top: 4px; }
+#review-summary .rv-seats { color: #999; font-size: 0.72rem; }
+#review-summary table.rv-lineups td { vertical-align: top; }
 
 /* Landscape phones: very little height */
 @media (max-height: 500px) and (orientation: landscape) {
   #app { gap: 3px; padding-top: calc(3px + var(--safe-t)); padding-bottom: calc(3px + var(--safe-b)); }
 }
+
+/* ── Archive (screen-archive) ── */
+.pregame-screen.wide.active { max-width: 760px; }
+.arch-note { color: #aaa; font-size: 0.85rem; margin: 0; text-align: center; }
+.arch-dim { color: #888; font-size: 0.78rem; }
+.arch-win { color: #7fd17f; } .arch-loss { color: #e08a7a; }
+.arch-me { text-decoration: underline; text-underline-offset: 3px; }
+.arch-list { display: flex; flex-direction: column; gap: 6px; }
+.arch-row { background: rgba(255,255,255,0.05); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+.arch-row:hover { background: rgba(255,255,255,0.1); }
+.arch-row.disabled { cursor: default; opacity: 0.55; }
+.arch-row-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; }
+.arch-row-main { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; font-size: 0.9rem; }
+.arch-row-main > span:first-child { text-align: right; }
+.arch-final { font-size: 1rem; }
+.arch-final b { font-size: 1.3rem; }
+.arch-tabs { display: flex; gap: 4px; }
+.arch-tabs button { flex: 1; padding: 8px 4px; border: none; border-radius: 6px; background: #444; color: #ddd; cursor: pointer; }
+.arch-tabs button.active { background: #3a6e3a; color: #fff; font-weight: 600; }
+.arch-sub { color: #cfc; font-weight: 600; font-size: 0.9rem; border-bottom: 1px solid #444; padding-bottom: 3px;
+            display: flex; align-items: center; gap: 8px; }
+.arch-deal { display: flex; flex-direction: column; gap: 6px; }
+.arch-seat { border-left: 3px solid #4a8ec9; padding-left: 6px; }
+.arch-seat.arch-t1, .arch-move.arch-t1 { border-left-color: #c96a4a; }
+.arch-seat-name { font-size: 0.8rem; color: #ccc; margin-bottom: 2px; }
+.arch-cards { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.arch-cards .card { --w: 26px; box-shadow: none; }
+.arch-moves { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
+.arch-move { display: flex; align-items: center; gap: 6px; border-left: 3px solid #4a8ec9; padding: 1px 6px; font-size: 0.8rem; }
+.arch-mv-no { color: #777; width: 1.6em; text-align: right; }
+.arch-mv-name { width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ccc; }
+.arch-arrow { color: #aaa; margin: 0 3px; font-size: 0.75rem; }
+.arch-select { margin-left: auto; background: #1a1a1a; color: #ddd; border: 1px solid #555; border-radius: 6px;
+               font-size: 0.8rem; padding: 3px; max-width: 60%; }
+table.arch-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+table.arch-table th, table.arch-table td { padding: 3px 5px; text-align: center; border-bottom: 1px solid #3a3a3a; }
+table.arch-table td:first-child, table.arch-table th:first-child { text-align: left; }
+table.arch-table .xp { color: #9ab; }
+table.arch-table tr.arch-tot td { font-weight: 700; }
+.arch-key { font-family: monospace; font-size: 0.72rem; color: #777; margin: 0; text-align: center; user-select: all; }

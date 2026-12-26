@@ -58,6 +58,7 @@
       <div class="pregame-divider online-only">online</div>
       <button class="pregame-btn green online-only"  onclick="doCreateLobby()">Create Game</button>
       <button class="pregame-btn blue online-only"   onclick="quickWatchAi()">Watch AI Game</button>
+      <button class="pregame-btn grey online-only"   onclick="openArchive()">📜 Archive</button>
       <div class="pregame-divider online-only">or join existing</div>
       <div class="join-row online-only">
         <input id="join-code" class="pregame-input" type="text" maxlength="6"
@@ -69,6 +70,15 @@
       <div id="lobby-list" class="online-only" style="max-height:200px; overflow-y:auto; margin-top:8px;">
         <p style="color:#888; font-size:0.9rem; text-align:center;">Loading...</p>
       </div>
+    </div>
+  </div>
+
+  <!-- Archive: your saved games, each with its deals, moves, points and simulated lineups -->
+  <div id="screen-archive" class="pregame-screen wide">
+    <div class="pregame-box">
+      <h2 id="archive-title">📜 Archive</h2>
+      <div id="archive-body"></div>
+      <button class="pregame-btn grey" id="archive-back" onclick="archiveBack()">Back to Home</button>
     </div>
   </div>
 
@@ -116,11 +126,12 @@
   <div id="breakdown-box">
     <h3 id="breakdown-title">Hand Result</h3>
     <table class="breakdown-table">
-      <thead><tr><th>Category</th><th>Team 0</th><th>Team 1</th></tr></thead>
+      <thead id="breakdown-head"><tr><th>Category</th><th>Team 0</th><th>Team 1</th></tr></thead>
       <tbody id="breakdown-body"></tbody>
     </table>
     <button class="breakdown-details-btn" onclick="toggleBreakdownDetails()">Show Details</button>
     <div id="eval-summary" style="display:none; margin-top:12px; font-size:0.85rem; color:#ccc; line-height:1.45;"></div>
+    <div id="review-summary" style="display:none;"></div>
     <button class="breakdown-close" onclick="closeBreakdown()">Next Hand →</button>
     <button class="breakdown-close" id="btn-eval-next" onclick="evalNextGame()" style="display:none;">Next evaluation game →</button>
     <button class="breakdown-menu-btn" onclick="backToMainMenu()" style="display:none;">Back to Main Menu</button>
@@ -138,34 +149,44 @@
     <div id="move-log"></div>
     <div id="piles"><div class="pile" id="pile-0"><div class="pile-count"></div></div><div class="pile" id="pile-1"><div class="pile-count"></div></div></div>
 
+    <!-- Dealing mini-game (setting "Dealing: Manual"): a 3D table seen from your seat, built by runDeal() -->
+    <div id="deal-layer">
+      <div class="deal-scene"></div>
+      <div id="deal-hud"><span id="deal-msg"></span><button id="deal-auto" onclick="dealAutoButton()">Deal the rest ⏩</button></div>
+      <div id="deal-controls">
+        <label><span>Arc</span><input type="range" id="deal-arc" step="1"><b id="deal-arc-v"></b></label>
+        <small>Hold the card off-centre to spin it · PC: W/S arc</small>
+      </div>
+    </div>
+
     <div class="seat-panel" id="seat-2">
       <div class="hand-h" id="hand-2"></div>
       <div class="seat-tag">
-        <span class="team-badge team0">T0</span><span>P2</span><span id="taken-2"></span>
-        <button class="eye-btn" id="eye-2" onclick="toggleHand(2)">👁</button>
+        <span class="team-badge team0" id="team-badge-2">T0</span><span id="player-label-2">P2</span><span id="taken-2"></span>
+        <button class="eye-btn" id="eye-2" onclick="toggleHandSlot(2)">👁</button>
       </div>
     </div>
 
     <div class="seat-panel" id="seat-1">
       <div class="hand-h" id="hand-1"></div>
       <div class="seat-tag">
-        <span class="team-badge team1">T1</span><span>P1</span><span id="taken-1"></span>
-        <button class="eye-btn" id="eye-1" onclick="toggleHand(1)">👁</button>
+        <span class="team-badge team1" id="team-badge-1">T1</span><span id="player-label-1">P1</span><span id="taken-1"></span>
+        <button class="eye-btn" id="eye-1" onclick="toggleHandSlot(1)">👁</button>
       </div>
     </div>
 
     <div class="seat-panel" id="seat-3">
       <div class="hand-h" id="hand-3"></div>
       <div class="seat-tag">
-        <span class="team-badge team1">T1</span><span>P3</span><span id="taken-3"></span>
-        <button class="eye-btn" id="eye-3" onclick="toggleHand(3)">👁</button>
+        <span class="team-badge team1" id="team-badge-3">T1</span><span id="player-label-3">P3</span><span id="taken-3"></span>
+        <button class="eye-btn" id="eye-3" onclick="toggleHandSlot(3)">👁</button>
       </div>
     </div>
 
     <div class="seat-panel" id="seat-0">
       <div class="seat-tag">
-        <span class="team-badge team0">T0</span><span>P0</span><span class="turn-hint">· your turn</span><span id="taken-0"></span>
-        <button class="eye-btn" id="eye-0" onclick="toggleHand(0)">👁</button>
+        <span class="team-badge team0" id="team-badge-0">T0</span><span id="player-label-0">P0</span><span class="turn-hint">· your turn</span><span id="taken-0"></span>
+        <button class="eye-btn" id="eye-0" onclick="toggleHandSlot(0)">👁</button>
       </div>
       <div class="hand-h" id="hand-0"></div>
     </div>
@@ -221,9 +242,21 @@
       </div>
     </div>
     <div class="set-row">
+      <div class="set-label">Card style<small>Cartoon cards, or the classic Neapolitan deck</small></div>
+      <div class="seg" data-setting="cardStyle">
+        <button data-v="cartoon">Cartoon</button><button data-v="classic">Classic</button>
+      </div>
+    </div>
+    <div class="set-row">
       <div class="set-label">Suggestions<small>Highlight playable cards and show turn hints</small></div>
       <div class="seg" data-setting="hints">
         <button data-v="true">On</button><button data-v="false">Off</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <div class="set-label">Dealing<small>Throw the cards yourself when you deal, or start with the hands already dealt</small></div>
+      <div class="seg" data-setting="dealing">
+        <button data-v="manual">Manual</button><button data-v="skip">Skip</button>
       </div>
     </div>
     <div class="set-row">
@@ -240,6 +273,7 @@
 <div id="anim-label"></div>
 
 <script src="static/config.js"></script>
+<script src="static/card_art.js"></script>
 <script src="static/script.js"></script>
 <script>
 // Register service worker for PWA support

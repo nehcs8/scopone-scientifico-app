@@ -23,69 +23,14 @@ const SUIT_SVGS = {
   </svg>`,
 };
 
-// Pip positions [xPct, yPct] within card body for values 1-7
-const PIP_POSITIONS = {
-  1: [[50, 50]],
-  2: [[50, 22], [50, 78]],
-  3: [[50, 18], [50, 50], [50, 82]],
-  4: [[28, 22], [72, 22], [28, 78], [72, 78]],
-  5: [[28, 18], [72, 18], [50, 50], [28, 82], [72, 82]],
-  6: [[28, 15], [72, 15], [28, 50], [72, 50], [28, 85], [72, 85]],
-  7: [[28, 12], [72, 12], [50, 35], [28, 60], [72, 60], [28, 85], [72, 85]],
-};
-
-// SVG figures for face cards (Fante=8, Cavallo=9, Re=10)
-const FACE_SVGS = {
-  // Fante (Jack) — standing soldier in red tunic
-  8: `<svg viewBox="0 0 56 68" xmlns="http://www.w3.org/2000/svg">
-    <rect x="20" y="44" width="7" height="20" rx="3" fill="#2c3e50"/>
-    <rect x="29" y="44" width="7" height="20" rx="3" fill="#2c3e50"/>
-    <rect x="18" y="22" width="20" height="24" rx="3" fill="#c0392b"/>
-    <rect x="17" y="39" width="22" height="4" rx="1" fill="#7f0000"/>
-    <line x1="18" y1="27" x2="7" y2="38" stroke="#ffddaa" stroke-width="5" stroke-linecap="round"/>
-    <line x1="38" y1="27" x2="49" y2="34" stroke="#ffddaa" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="28" cy="13" r="9" fill="#ffddaa" stroke="#cc9966" stroke-width="1"/>
-    <ellipse cx="28" cy="5" rx="11" ry="4" fill="#880000"/>
-    <rect x="17" y="5" width="22" height="7" rx="2" fill="#880000"/>
-    <circle cx="24" cy="13" r="1.5" fill="#555"/>
-    <circle cx="32" cy="13" r="1.5" fill="#555"/>
-    <path d="M24,18 Q28,21 32,18" stroke="#a06040" stroke-width="1.2" fill="none"/>
-  </svg>`,
-  // Cavallo (Knight) — horse with armoured rider
-  9: `<svg viewBox="0 0 56 68" xmlns="http://www.w3.org/2000/svg">
-    <line x1="13" y1="54" x2="11" y2="68" stroke="#6B3410" stroke-width="5" stroke-linecap="round"/>
-    <line x1="21" y1="58" x2="19" y2="68" stroke="#6B3410" stroke-width="5" stroke-linecap="round"/>
-    <line x1="33" y1="58" x2="35" y2="68" stroke="#6B3410" stroke-width="5" stroke-linecap="round"/>
-    <line x1="41" y1="54" x2="43" y2="68" stroke="#6B3410" stroke-width="5" stroke-linecap="round"/>
-    <ellipse cx="27" cy="48" rx="20" ry="11" fill="#8B4513" stroke="#5c2a00" stroke-width="1"/>
-    <path d="M8,44 Q2,38 4,50 Q6,58 10,52" stroke="#5c2a00" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <ellipse cx="42" cy="36" rx="7" ry="13" fill="#8B4513" stroke="#5c2a00" stroke-width="1" transform="rotate(20,42,36)"/>
-    <ellipse cx="48" cy="25" rx="6" ry="8" fill="#8B4513" stroke="#5c2a00" stroke-width="1" transform="rotate(15,48,25)"/>
-    <polygon points="46,17 50,12 52,18" fill="#6B3410"/>
-    <circle cx="50" cy="24" r="2" fill="#111"/>
-    <rect x="21" y="27" width="14" height="20" rx="3" fill="#1a3a8a"/>
-    <circle cx="28" cy="17" r="8" fill="#ffddaa" stroke="#cc9966" stroke-width="1"/>
-    <ellipse cx="28" cy="10" rx="9" ry="4" fill="#444"/>
-    <rect x="19" y="10" width="18" height="6" rx="1" fill="#444"/>
-  </svg>`,
-  // Re (King) — crowned king with scepter
-  10: `<svg viewBox="0 0 56 68" xmlns="http://www.w3.org/2000/svg">
-    <path d="M10,44 Q10,66 28,68 Q46,66 46,44 Q38,42 28,44 Q18,42 10,44 Z" fill="#6B0099" stroke="#440066" stroke-width="1"/>
-    <rect x="10" y="44" width="36" height="5" rx="1" fill="rgba(255,255,255,0.45)"/>
-    <line x1="47" y1="20" x2="47" y2="60" stroke="#B8860B" stroke-width="3.5" stroke-linecap="round"/>
-    <polygon points="47,12 43,22 51,22" fill="#FFD700" stroke="#B8860B" stroke-width="1"/>
-    <circle cx="28" cy="35" r="10" fill="#ffddaa" stroke="#cc9966" stroke-width="1"/>
-    <path d="M20,41 Q24,48 28,48 Q32,48 36,41" fill="#8B6914"/>
-    <circle cx="24" cy="34" r="1.5" fill="#555"/>
-    <circle cx="32" cy="34" r="1.5" fill="#555"/>
-    <path d="M24,39 Q28,42 32,39" stroke="#a06040" stroke-width="1.2" fill="none"/>
-    <rect x="16" y="22" width="24" height="6" rx="1" fill="#FFD700" stroke="#B8860B" stroke-width="1.5"/>
-    <path d="M16,22 L20,11 L28,18 L36,11 L40,22 Z" fill="#FFD700" stroke="#B8860B" stroke-width="1.5" stroke-linejoin="round"/>
-    <circle cx="28" cy="12" r="2.5" fill="#cc0000"/>
-    <circle cx="20" cy="16" r="2" fill="#0044cc"/>
-    <circle cx="36" cy="16" r="2" fill="#0044cc"/>
-  </svg>`,
-};
+// Card faces. "Cartoon" (default): our own SVG art, drawn by card_art.js. "Classic": scans of the Neapolitan
+// pattern (Wikimedia Commons, Category:Naples deck, tagged public domain; maker's marks removed), one image per
+// card in static/cards/<suit>-<value>.webp, plus back.webp
+const CARD_IMG_DIR = 'static/cards/';
+function cardFaceUrl(card) {
+  return settings.cardStyle === 'classic' ? `${CARD_IMG_DIR}${card.suit}-${card.value}.webp` : CardArt.url(card.suit, card.value);
+}
+const CARD_RATIO = 1.65;          // height / width (keep in sync with --ch in style.css)
 
 // ── State ──────────────────────────────────────────────────────────────────
 let gameState = null;
@@ -108,6 +53,7 @@ let _lastRendered = {
   hands: {},
   tableCards: null,
   moveLog: null,
+  viewSeat: null,
 };
 
 // Account
@@ -265,6 +211,19 @@ let _wsProcessing = false;
 // Table card layout: persists across renderState() calls within a hand
 const tableCardPositions = {}; // cardIdx -> {x, y, rot, z}
 let tableZCounter = 1;
+
+// ── Seat rotation helpers ─────────────────────────────────────────────────
+// Each player sees their own seat at the bottom (visual slot 0).
+// Visual slots: 0=bottom (me), 1=left, 2=top (partner), 3=right
+// Counter-clockwise order: bottom → right → top → left
+// DOM ids (seat-N, hand-N, …) and direction tables (OUT, HAND_ANGLE, pileCenter, …) are indexed by slot.
+function _viewSeat() {
+  const ms = gameState?.my_seat;
+  return (ms !== null && ms !== undefined) ? ms : 0;
+}
+function actualToSlot(actual) { return (actual - _viewSeat() + 4) % 4; }
+function slotToActual(slot)   { return (_viewSeat() + slot) % 4; }
+function toggleHandSlot(slot) { return toggleHand(slotToActual(slot)); }
 let _lastHandNumber = -1;
 
 // ── Pregame navigation ─────────────────────────────────────────────────────
@@ -564,6 +523,7 @@ function leaveLobby() {
 
 // ── Enter game ─────────────────────────────────────────────────────────────
 function enterGame(roomId) {
+  _abortDeal();
   currentRoomId = roomId;
   document.getElementById('pregame').classList.add('hidden');
   document.getElementById('app').classList.add('visible');
@@ -589,6 +549,7 @@ function enterGame(roomId) {
     hands: {},
     tableCards: null,
     moveLog: null,
+    viewSeat: null,
   };
 
   connectGameWs();
@@ -597,6 +558,7 @@ function enterGame(roomId) {
 }
 
 function showSetup() {
+  _abortDeal();
   if (_gameWs) { _gameWs.close(); _gameWs = null; }
   currentRoomId = null;
   gameState = null;
@@ -662,6 +624,7 @@ function getStateFingerprint(state) {
     capture_options: state.capture_options,
     my_seat: state.my_seat,
     eval: state.eval ? [state.eval.games, state.eval.delta_n, state.eval.baseline_pending, state.eval.game_recorded] : null,
+    review: state.review ? [state.review.pending, state.review.runs ?? 0, state.review.hands, (state.review.lineups || []).length] : null,
   });
 }
 
@@ -686,6 +649,10 @@ async function _drainWsQueue() {
       if (prevFp === currFp) {
         continue;
       }
+
+      // A new hand: play out the deal first (the following AI moves wait in the queue meanwhile)
+      const dealMode = _dealModeFor(data);
+      if (dealMode) await runDeal(data, dealMode);
 
       const lm = data.last_move;
       let finishAnim = null;
@@ -788,47 +755,7 @@ function makeCard(card, isValid, isPlayed) {
   if (isPlayed) el.classList.add('just-played');
 
   const label = VALUE_LABELS[card.value] || String(card.value);
-  const suitSvg = SUIT_SVGS[card.suit] || '';
-
-  function makeCorner() {
-    const corner = document.createElement('div');
-    corner.className = 'card-corner';
-    corner.innerHTML = `<span class="corner-val">${label}</span><span class="corner-suit-icon">${suitSvg}</span>`;
-    return corner;
-  }
-
-  const top = makeCorner();
-
-  // Card body: pips for 1-7, figure for face cards
-  const body = document.createElement('div');
-  body.className = 'card-body';
-  if (card.value >= 8) {
-    const face = document.createElement('div');
-    face.className = 'card-face';
-    face.innerHTML = FACE_SVGS[card.value] || '';
-    body.appendChild(face);
-  } else {
-    const positions = PIP_POSITIONS[card.value] || [];
-    const pipSize = card.value === 1 ? 28 : card.value <= 3 ? 20 : card.value <= 5 ? 17 : 14;
-    positions.forEach(([xPct, yPct]) => {
-      const pip = document.createElement('div');
-      pip.className = 'pip';
-      const k = pipSize / 72;  // pip size relative to the card width
-      pip.style.width = `calc(var(--w) * ${k})`;
-      pip.style.height = `calc(var(--w) * ${k})`;
-      pip.style.left = `calc(${xPct}% - var(--w) * ${k / 2})`;
-      pip.style.top  = `calc(${yPct}% - var(--w) * ${k / 2})`;
-      pip.innerHTML = suitSvg;
-      body.appendChild(pip);
-    });
-  }
-
-  const bot = makeCorner();
-  bot.classList.add('bottom');
-
-  el.appendChild(top);
-  el.appendChild(body);
-  el.appendChild(bot);
+  el.style.backgroundImage = `url("${cardFaceUrl(card)}")`;
 
   if (isValid) {
     el.onclick = () => { if (!_suppressClick && !pendingThrow) playCard(card.idx); };
@@ -936,9 +863,9 @@ function renderState() {
     });
 
     // Also update individual taken displays (for desktop)
-    [0,1,2,3].forEach(s => {
-      const team = s % 2 === 0 ? 0 : 1;
-      const el = document.getElementById(`taken-${s}`);
+    [0,1,2,3].forEach(slot => {
+      const team = slotToActual(slot) % 2;
+      const el = document.getElementById(`taken-${slot}`);
       if (el) el.textContent = `${takenCounts[team] ?? 0} taken · ${scope[team] ?? 0} scope`;
     });
   }
@@ -946,9 +873,27 @@ function renderState() {
   // Active seat highlight - only update if changed
   if (_lastRendered.currentPlayer !== gs.current_player) {
     _lastRendered.currentPlayer = gs.current_player;
-    [0,1,2,3].forEach(s => {
-      const panel = document.getElementById(`seat-${s}`);
-      panel.classList.toggle('active-seat', gs.current_player === s);
+    [0,1,2,3].forEach(slot => {
+      const panel = document.getElementById(`seat-${slot}`);
+      panel.classList.toggle('active-seat', slotToActual(slot) === gs.current_player);
+    });
+  }
+
+  // Player labels and team badges — update when view seat changes
+  const viewSeatKey = String(_viewSeat());
+  if (_lastRendered.viewSeat !== viewSeatKey) {
+    _lastRendered.viewSeat = viewSeatKey;
+    _lastRendered.currentPlayer = null;
+    _lastRendered.visibleHands = null;
+    _lastRendered.stats = null;
+    _lastRendered.hands = {};
+    [0,1,2,3].forEach(slot => {
+      const actual = slotToActual(slot);
+      const team = actual % 2;
+      const labelEl = document.getElementById(`player-label-${slot}`);
+      const badgeEl = document.getElementById(`team-badge-${slot}`);
+      if (labelEl) labelEl.textContent = `P${actual}`;
+      if (badgeEl) { badgeEl.textContent = `T${team}`; badgeEl.className = `team-badge team${team}`; }
     });
   }
 
@@ -958,12 +903,13 @@ function renderState() {
     _lastRendered.visibleHands = visibleKey;
     const visible = new Set(gs.visible_hands);
     const isWatchMode = gs.human_seats.length === 0;
-    [0,1,2,3].forEach(s => {
-      const btn = document.getElementById(`eye-${s}`);
+    [0,1,2,3].forEach(slot => {
+      const actual = slotToActual(slot);
+      const btn = document.getElementById(`eye-${slot}`);
       const canToggle = isWatchMode;
       btn.style.display = canToggle ? '' : 'none';
-      btn.classList.toggle('on', visible.has(s));
-      btn.textContent = visible.has(s) ? '👁' : '🙈';
+      btn.classList.toggle('on', visible.has(actual));
+      btn.textContent = visible.has(actual) ? '👁' : '🙈';
     });
   }
 
@@ -974,20 +920,21 @@ function renderState() {
   // Sort valid indices for consistent cache key
   const validIndices = Array.from(validSet).sort((a, b) => a - b).join(',');
 
-  [0,1,2,3].forEach(s => {
+  [0,1,2,3].forEach(slot => {
+    const s = slotToActual(slot);
     const handKey = JSON.stringify(gs.hands[String(s)]) + '-' + validIndices + '-' + gs.current_player;
-    if (_lastRendered.hands[s] !== handKey) {
-      _lastRendered.hands[s] = handKey;
-      const isHorizontal = s === 0 || s === 2;
+    if (_lastRendered.hands[slot] !== handKey) {
+      _lastRendered.hands[slot] = handKey;
+      const isHorizontal = slot === 0 || slot === 2;
 
       if (gs.hands[String(s)] === null) {
         // Fill hidden hands with card backs
-        const el = document.getElementById(`hand-${s}`);
+        const el = document.getElementById(`hand-${slot}`);
         el.innerHTML = '';
         const count = gs.hand_sizes?.[String(s)] ?? 0;
         for (let i = 0; i < count; i++) el.appendChild(makeCardBack());
       } else {
-        renderHand(`hand-${s}`, gs.hands[String(s)], validSet, isHorizontal);
+        renderHand(`hand-${slot}`, gs.hands[String(s)], validSet, isHorizontal);
       }
     }
   });
@@ -1012,7 +959,7 @@ function renderState() {
     gs.table.forEach(card => {
       // Assign a position if none exists yet (e.g. after page refresh)
       if (!tableCardPositions[card.idx]) {
-        const spot = computeLandingSpot(gs.current_player ?? 0, tcRect.width > 0 ? tcRect : { width: 300, height: 300 });
+        const spot = computeLandingSpot(actualToSlot(gs.current_player ?? 0), tcRect.width > 0 ? tcRect : { width: 300, height: 300 });
         tableCardPositions[card.idx] = { ...spot, z: tableZCounter++ };
       }
       const pos = tableCardPositions[card.idx];
@@ -1275,17 +1222,110 @@ async function _pushApart(seat, newCardIdx, ghost, hand) {
 }
 
 // ── Taken-card piles (one per team) ───────────────────────────────────────
-// A team's pile sits in a side column near the first of its players that took something. Newly taken cards
-// land on it chaotically; the next time a member of that team takes cards, the hand squares the pile up first.
+// A team's pile sits in a free corner near the first of its players that took something: never over a hand,
+// a seat tag, a floating button or the table cards. Newly taken cards land on it a little scattered; the next
+// time a member of that team takes cards, or anyone taps the pile, it is squared up into a neat stack.
 const PILE_MAX = 14;
+const PILE_SCALE = 0.75;         // pile cards are drawn smaller than hand cards (must match --w in .pile .card)
+const PILE_ROT = 8;              // max |rotation| of a loose pile card, degrees
+const PILE_JITTER = 0.06;        // max spread of loose pile cards, in card widths
 const pileState = { hand: -1, 0: { seat: null, items: [], nodes: [] }, 1: { seat: null, items: [], nodes: [] } };
+const _pileSpotCache = {};       // team -> { key, spot }
 
-function pileCenter(seat) {
-  const b = document.getElementById('board').getBoundingClientRect();
+// Area a pile may cover, relative to its centre: worst case of rotation, jitter and the tidy stack's drift
+function _pileFootprint() {
+  const { width: cW } = _getCardSize();
+  const w = cW * PILE_SCALE, h = w * CARD_RATIO, a = PILE_ROT * Math.PI / 180;
+  const hw = (w * Math.cos(a) + h * Math.sin(a)) / 2 + cW * PILE_JITTER / 2 + 5;
+  const hh = (h * Math.cos(a) + w * Math.sin(a)) / 2 + cW * PILE_JITTER / 2 + 6;
+  const count = settings.pileCounts ? 20 : 0;  // the count badge sits under the pile
+  return { l: -hw, r: hw, t: -hh, b: hh + count };
+}
+
+// Can the other players' hands be shown face up (watch mode, or revealed)? Face-up hands fan out wider.
+function _othersMayShow() {
+  const gs = gameState;
+  if (!gs || gs.human_seats.length === 0) return true;
+  return [1, 2, 3].some(slot => gs.hands?.[String(slotToActual(slot))]?.length > 0);
+}
+
+// What a pile must stay clear of, in board coordinates. Hands are taken at their largest (10 cards, and face up
+// when they may be shown) so a pile never ends up under a hand that grows later.
+function _pileObstacles(b, faceUp) {
   const { width: cW, height: cH } = _getCardSize();
-  const L = b.left + cW / 2 + 6, R = b.right - cW / 2 - 6;
-  const top = b.top + 58 + cH / 2, bot = b.bottom - cH - 40 - cH / 2;
-  return { 0: { x: R, y: bot }, 1: { x: L, y: bot }, 2: { x: L, y: top }, 3: { x: R, y: top } }[seat];
+  const rel = el => { const r = el.getBoundingClientRect(); return { l: r.left - b.left, t: r.top - b.top, r: r.right - b.left, b: r.bottom - b.top }; };
+  const pad = (r, p) => ({ l: r.l - p, t: r.t - p, r: r.r + p, b: r.b + p });
+  const W = b.width, H = b.height, obs = [];
+  const tagH = id => { const t = document.querySelector(`#seat-${id} .seat-tag`); return t ? t.getBoundingClientRect().height + 4 : 22; };
+
+  const bottomW = Math.min(W, 10 * cW + 9 * 6 + 12);                       // own hand: one row, up to 6px gaps
+  obs.push({ l: (W - bottomW) / 2, r: (W + bottomW) / 2, t: H - 8 - cH, b: H });     // (seat tags: from the DOM below)
+  const topW = cW * (1 + 9 * (faceUp ? 0.55 : 0.28));                      // top hand: fanned (see #seat-2 CSS)
+  obs.push({ l: (W - topW) / 2, r: (W + topW) / 2, t: 0, b: 8 + cH });
+  const sideH = cH * (1 + 9 * (faceUp ? 0.45 : 0.2));                      // side hands: fanned columns (#seat-1/3)
+  [1, 3].forEach(s => {
+    const panel = document.getElementById(`seat-${s}`);
+    if (!panel) return;
+    const r = rel(panel), cx = (r.l + r.r) / 2;
+    const tag = document.querySelector(`#seat-${s} .seat-tag`);
+    const tagW = tag ? tag.getBoundingClientRect().width : cW;
+    const half = Math.max(cW, tagW) / 2;
+    obs.push({ l: cx - half, r: cx + half, t: H / 2 - sideH / 2, b: H / 2 + sideH / 2 + tagH(s) });
+  });
+  document.querySelectorAll('#seat-0 .seat-tag, #seat-1 .seat-tag, #seat-2 .seat-tag, #seat-3 .seat-tag, #board .float-btn')
+    .forEach(el => { if (el.offsetParent) obs.push(pad(rel(el), 4)); });
+  const tc = document.getElementById('table-cards');
+  if (tc) obs.push({ ...rel(tc), w: 1 });                                  // the playing field: covering it is the lesser evil
+  const log = document.getElementById('move-log');
+  if (log && log.children.length) {                                        // last-moves row, room for 2 long chips
+    const r = rel(log.children[0]), cy = (r.t + r.b) / 2;
+    obs.push({ l: W / 2 - 150, r: W / 2 + 150, t: cy - 13, b: cy + 13, w: 2 });  // only translucent text: a soft limit
+  }
+  return obs;
+}
+
+// Centre of a team's pile in board coordinates: the free spot nearest to the corner that belongs to `slot`.
+// If nothing is fully free (tiny screens), the spot that overlaps the least, hands counting most.
+function _pileSpot(slot, team, b) {
+  const { width: cW } = _getCardSize();
+  const W = b.width, H = b.height;
+  const other = team === 1 && pileState[0].seat !== null ? _pileSpotCache[0]?.spot : null;
+  const faceUp = _othersMayShow();
+  const key = [slot, W.toFixed(0), H.toFixed(0), cW.toFixed(1), settings.pileCounts, faceUp, other ? `${other.x},${other.y}` : ''].join('|');
+  const cached = _pileSpotCache[team];
+  if (cached && cached.key === key) return cached.spot;
+
+  const fp = _pileFootprint();
+  const obs = _pileObstacles(b, faceUp);
+  if (other) obs.push({ l: other.x + fp.l - 6, r: other.x + fp.r + 6, t: other.y + fp.t - 6, b: other.y + fp.b + 6 });
+  const corner = { 0: { x: W, y: H }, 1: { x: 0, y: H }, 2: { x: 0, y: 0 }, 3: { x: W, y: 0 } }[slot];
+  const M = 4, step = 4;
+  let best = null;
+  for (let y = M - fp.t; y <= H - M - fp.b; y += step) {
+    for (let x = M - fp.l; x <= W - M - fp.r; x += step) {
+      let overlap = 0;
+      for (let i = 0; i < obs.length; i++) {
+        const o = obs[i];
+        const ix = Math.min(x + fp.r, o.r) - Math.max(x + fp.l, o.l);
+        if (ix <= 0) continue;
+        const iy = Math.min(y + fp.b, o.b) - Math.max(y + fp.t, o.t);
+        if (iy <= 0) continue;
+        overlap += ix * iy * (o.w ?? 4);
+      }
+      const score = overlap * 1000 + Math.hypot(x - corner.x, y - corner.y);
+      if (!best || score < best.score) best = { x, y, score };
+    }
+  }
+  const spot = best ? { x: best.x, y: best.y } : { x: W / 2, y: H / 2 };
+  _pileSpotCache[team] = { key, spot };
+  return spot;
+}
+
+// Centre of a team's pile in viewport coordinates
+function pileCenter(slot, team) {
+  const b = document.getElementById('board').getBoundingClientRect();
+  const s = _pileSpot(slot, team, b);
+  return { x: b.left + s.x, y: b.top + s.y };
 }
 
 function _pileTransform(it, i) {
@@ -1312,12 +1352,12 @@ function renderPiles() {
     const P = pileState[t];
     const el = document.getElementById(`pile-${t}`);
     const vis = Math.min(n, PILE_MAX);
-    while (P.items.length < vis) P.items.push({ dx: (Math.random() - 0.5) * 0.45, dy: (Math.random() - 0.5) * 0.45, rot: (Math.random() - 0.5) * 70, tidy: false, fresh: true });
+    while (P.items.length < vis) P.items.push({ dx: (Math.random() - 0.5) * PILE_JITTER, dy: (Math.random() - 0.5) * PILE_JITTER, rot: (Math.random() - 0.5) * 2 * PILE_ROT, tidy: false, fresh: true });
     while (P.items.length > vis) { P.items.pop(); const nd = P.nodes.pop(); if (nd) nd.remove(); }
     if (n > 0 && P.seat === null) P.seat = t;          // e.g. after a reload: default to the team's first seat
     el.style.display = n > 0 ? 'block' : 'none';
     if (n <= 0) return;
-    const c = pileCenter(P.seat);
+    const c = pileCenter(actualToSlot(P.seat), t);
     el.style.left = (c.x - b.left) + 'px';
     el.style.top  = (c.y - b.top) + 'px';
     const countEl = el.querySelector('.pile-count');
@@ -1342,6 +1382,856 @@ function tidyPile(t) {
   P.items.forEach(it => { it.tidy = true; });
   P.items.forEach((it, i) => { if (P.nodes[i]) P.nodes[i].style.transform = _pileTransform(it, i); });
 }
+
+// Tapping or clicking a pile squares it up, with a small press so the touch is felt even on a tidy pile
+[0, 1].forEach(t => {
+  const el = document.getElementById(`pile-${t}`);
+  if (!el) return;
+  el.addEventListener('click', () => {
+    tidyPile(t);
+    el.classList.remove('pressed');
+    void el.offsetWidth;                                   // restart the press animation
+    el.classList.add('pressed');
+  });
+  el.addEventListener('animationend', e => { if (e.target === el) el.classList.remove('pressed'); });
+});
+
+// ── Dealing mini-game ─────────────────────────────────────────────────────
+// With the "Dealing: Manual" setting, every new hand starts with the deal played out at a 3D table seen from your
+// seat, with the other three players sitting around it. The server has already dealt (this is cosmetic, it never
+// changes who holds which card); the browser holds back the new hand until the 40 cards have been thrown.
+// When you are the dealer you flick each card from the deck to the next player, counter-clockwise, one at a time,
+// choosing the arc (flat … lob) and the spin. There is no fixed division of the table: the zones grow out of where
+// the cards land. Every point of the table belongs to the player whose cards (or seat, before their first card) are
+// nearest, so the zones always cover the whole table and their borders move as the deal goes on: two cards of the
+// same player far apart, with nobody else's in between, make that player's zone large. A card must land in its
+// player's zone; otherwise, or if it flips over (it then shows its face), it stays there until you tap it and throw
+// it again. You may also tap any card already dealt to pick it up and throw it again (e.g. to tighten a sprawling
+// zone); that counts as dealing it again. At the end every player gets a score for how tightly their cards are
+// grouped. When someone else deals, the throws play automatically.
+//
+// Physics (table coordinates = the board in px, height z in px): the card flies on a parabola set by speed and arc,
+// spin curves its path and keeps it steady: without spin it wobbles more the longer it flies, and a spinning card
+// also takes a harder or steeper landing before it turns over (it never flips because of the spin itself). It lands,
+// losing more speed the steeper it comes down, and slides on the felt. It flips if it lands too fast, comes down too
+// steep, wobbles too much, catches a card already there at speed, or hits the edge very hard.
+// The same physics (and the same flick reading, _flickRelease) moves a card you flick onto the table during play,
+// see _throwOnTable; there the card always lands face up.
+// Spin comes from where you hold the card (see GRIP): the throw pulls the card by your finger, so holding it off
+// its centre gives it a turn (grip offset × throw direction). The movement only sets direction and speed.
+const DEAL = {
+  TILT: 46,           // degrees the table tilts away from you (landscape / desktop)
+  TILT_PORTRAIT: 30,  // less on a tall screen, so the table uses its height
+  GAIN: 1.0,          // throw speed = pointer speed at release (in table px/s) × GAIN
+  MIN_THROW: 260,     // px/s: slower than this the card is placed where it is let go, not thrown
+  HOLD_RADIUS: 0.9,   // how far the held card follows the pointer from the deck, in card heights
+  GRAVITY: 3400,      // px/s² for a 1000px board diagonal
+  AIR_DRAG: 0.12,     // 1/s (a heavy card keeps its speed in the air)
+  FRICTION: 2600,     // px/s² on the felt for a 1000px board diagonal
+  PILE_FRICTION: 1.8, // friction multiplier while sliding over cards already dealt
+  ARC_MIN: 6, ARC_MAX: 62, ARC_DEFAULT: 22,  // launch angle, degrees
+  SPIN_STEADY: 0.35,  // a fast-spinning card takes up to 35% harder / steeper landings before it flips
+  STEEP_FLIP: 52,     // degrees: coming down steeper than this lands the card on its edge
+  CURVE: 0.05,        // how much spin bends the flight
+  WOBBLE: 1.1,        // rad/s: how fast an unspun card starts to wobble in the air
+  SPIN_STAB: 3.5,     // spin (rad/s) that halves the wobble
+  WOBBLE_FLIP: 1.2,   // rad: wobbling more than this on landing flips the card
+  ZONE_CELL: 4,       // px per cell of the zone map drawn on the felt
+  RAIL_KEEP: 0.08,    // fraction of speed a card keeps bouncing off the table edge
+  AUTO_GAP: 85,       // ms between automatic throws
+  AUTO_ARC: 24,       // arc of the automatic throws
+  SCORE_TIGHT: 0.3,   // a player's cards within this spread (rms, card widths) score 100…
+  SCORE_LOOSE: 2.2,   // …and 0 from this spread on
+  MISS_COST: 3,       // points off the deal score per card that had to be dealt again
+};
+const DEAL_BEST_KEY = 'scopone.dealBest';
+const _dealCtl = { arc: DEAL.ARC_DEFAULT };   // the arc control (kept between deals)
+let _deal = null;            // the deal in progress
+let _dealtHandKey = null;    // room:hand already dealt (a reconnect must not deal it again)
+
+// Should this state start a deal, and who throws? 'manual' (you deal), 'auto' (someone else deals) or null
+function _dealModeFor(data) {
+  if (settings.dealing !== 'manual' || !data || data.phase !== 'playing' || (data.plays_in_hand ?? 0) !== 0) return null;
+  if (data.eval || !data.human_seats?.length || data.my_seat === null || data.my_seat === undefined) return null;
+  const key = `${currentRoomId}:${data.hand_number}`;
+  if (key === _dealtHandKey) return null;
+  _dealtHandKey = key;
+  return data.dealer === data.my_seat ? 'manual' : 'auto';
+}
+
+// Where each player's hand sits on the table (slot 0 = you, 1 = left, 2 = across, 3 = right)
+function _dealHandSpots(W, H, cW, cH) {
+  return { 0: { x: W / 2, y: H - 6 - cH / 2 }, 2: { x: W / 2, y: 6 + cH / 2 },
+           1: { x: 6 + cW / 2, y: H / 2 }, 3: { x: W - 6 - cW / 2, y: H / 2 } };
+}
+
+// The spot in front of a player where their cards should land (before they have any)
+function _dealSeed(d, slot) {
+  const h = d.hands[slot], mx = d.W / 2 - h.x, my = d.H / 2 - h.y, ml = Math.hypot(mx, my) || 1;
+  const k = d.cH * 1.1;
+  return { x: h.x + mx / ml * k, y: h.y + my / ml * k };
+}
+
+// Centre of each player's cards so far (the spot in front of them before the first one): where automatic throws aim
+function _dealZonesNow(d) {
+  const z = {};
+  [0, 1, 2, 3].forEach(slot => {
+    const cs = d.done.filter(c => c.entry.slot === slot);
+    if (cs.length) z[slot] = { x: cs.reduce((a, c) => a + c.x, 0) / cs.length, y: cs.reduce((a, c) => a + c.y, 0) / cs.length, n: cs.length };
+    else { const q = _dealSeed(d, slot); z[slot] = { x: q.x, y: q.y, n: 0 }; }
+  });
+  return z;
+}
+
+// The points that define the zones: every card dealt so far, plus each player's seat spot
+function _dealZonePoints(d) {
+  const pts = [0, 1, 2, 3].map(slot => { const q = _dealSeed(d, slot); return { x: q.x, y: q.y, slot }; });
+  d.done.forEach(c => pts.push({ x: c.x, y: c.y, slot: c.entry.slot }));
+  return pts;
+}
+
+// Whose zone is a point in? The player owning the nearest of those points
+function _dealOwner(pts, x, y) {
+  let best = -1, bd = Infinity;
+  for (const p of pts) { const dd = (p.x - x) ** 2 + (p.y - y) ** 2; if (dd < bd) { bd = dd; best = p.slot; } }
+  return best;
+}
+
+function _dealJudge(d, x, y) { return { slot: _dealOwner(_dealZonePoints(d), x, y) }; }
+
+// ── Physics ──
+// How much the spin steadies the card: 1 without spin, up to 1 + SPIN_STEADY
+function _spinSteady(c) { const w = Math.abs(c.w); return 1 + DEAL.SPIN_STEADY * w / (w + DEAL.SPIN_STAB); }
+
+function _dealStep(c, dt, d, others) {
+  const canFlip = !c.auto && !c.keepFace && !c.flip;
+  const sp = Math.hypot(c.vx, c.vy);
+  if (c.phase === 'air') {
+    const k = Math.max(0, 1 - DEAL.AIR_DRAG * dt);
+    c.vx *= k; c.vy *= k;
+    c.t += dt;
+    // Spin bends the flight; an unsteady card also veers as it wobbles
+    c.wob = c.auto ? 0 : DEAL.WOBBLE * c.t / (1 + Math.abs(c.w) / DEAL.SPIN_STAB);
+    const bend = DEAL.CURVE * c.w + (c.auto ? 0 : c.wob * Math.sin(c.wobF * c.t + c.wobP) * 0.35);
+    const ax = -c.vy * bend, ay = c.vx * bend;
+    c.vx += ax * dt; c.vy += ay * dt;
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    c.vz -= d.gravity * dt; c.z += c.vz * dt;
+    c.rot += c.w * dt;
+    c.pitch = c.wob * Math.sin(c.wobF * c.t + c.wobP);
+    if (c.z <= 0 && c.vz < 0) {                                       // touch down
+      const vh = Math.hypot(c.vx, c.vy), steep = Math.atan2(-c.vz, vh) * 180 / Math.PI;
+      c.z = 0; c.phase = 'slide';
+      if (canFlip) {
+        const steady = _spinSteady(c);
+        if (vh > d.flipSpeed * steady) c.flip = 'speed';
+        else if (steep > DEAL.STEEP_FLIP * steady && !c.railHit) c.flip = 'steep';   // (not when the edge stopped it)
+        else if (c.wob > DEAL.WOBBLE_FLIP) c.flip = 'wobble';
+      }
+      const keep = Math.max(0.1, 0.8 - 0.7 * Math.sin(steep * Math.PI / 180));   // steeper: less slide
+      c.vx *= keep; c.vy *= keep; c.w *= 0.5;
+      c.pitch = 0;
+    }
+  } else {
+    let fr = d.friction;
+    if (!c.auto && others) {
+      for (const o of others) {
+        if (o === c || o.phase !== 'rest') continue;
+        if (Math.hypot(o.x - c.x, o.y - c.y) < d.cW * 0.7) {
+          if (!c.hitCard && canFlip && sp > d.flipSpeed * 0.6 * _spinSteady(c)) c.flip = 'trip';  // catches the edge of a card
+          c.hitCard = true; fr *= DEAL.PILE_FRICTION; break;
+        }
+      }
+    }
+    const ns = Math.max(0, sp - fr * dt);
+    if (sp > 0) { c.vx *= ns / sp; c.vy *= ns / sp; }
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    c.w *= Math.max(0, 1 - 5 * dt); c.rot += c.w * dt;
+    if (ns < 4) { c.vx = c.vy = 0; c.phase = 'rest'; }
+  }
+  // The table edge stops the card with hardly a bounce; only a very hard hit knocks it over. (Only a card moving
+  // outward hits it: one thrown in from outside the table, as from your hand during play, flies in over it.)
+  const mx = d.cW / 2, my = d.cH / 2;
+  const rail = v => { if (canFlip && Math.abs(v) > d.flipSpeed * 1.15 * _spinSteady(c)) c.flip = 'rail'; c.railHit = true; c.w *= 0.3; return Math.abs(v) * DEAL.RAIL_KEEP; };
+  if (c.x < mx && c.vx < 0) { c.x = mx; c.vx = rail(c.vx); }
+  if (c.x > d.W - mx && c.vx > 0) { c.x = d.W - mx; c.vx = -rail(c.vx); }
+  if (c.y < my && c.vy < 0) { c.y = my; c.vy = rail(c.vy); }
+  if (c.y > d.H - my && c.vy > 0) { c.y = d.H - my; c.vy = -rail(c.vy); }
+  return c.phase !== 'rest';
+}
+
+function _dealBody(x, y, vx, vy, arcDeg, spin, auto) {
+  const v = Math.hypot(vx, vy), a = arcDeg * Math.PI / 180;
+  return { x, y, vx: vx * Math.cos(a), vy: vy * Math.cos(a), z: 8, vz: v * Math.sin(a), w: spin, rot: 0, pitch: 0,
+           t: 0, wob: 0, wobF: 9 + Math.random() * 6, wobP: Math.random() * Math.PI * 2, phase: 'air', auto };
+}
+
+// Throw a steady card at `speed` on an empty table: how far it goes, how fast it touches down
+function _dealSimulate(speed, d, arc) {
+  const c = _dealBody(1e8, 1e8, speed, 0, arc, 0, true);
+  const free = { ...d, W: 1e9, H: 1e9 };
+  let touchdown = null;
+  for (let i = 0; i < 4000; i++) {
+    const before = Math.hypot(c.vx, c.vy), wasAir = c.phase === 'air';
+    if (!_dealStep(c, 1 / 120, free, null)) break;
+    if (wasAir && c.phase !== 'air' && touchdown === null) touchdown = before;
+  }
+  return { dist: c.x - 1e8, touchdown: touchdown ?? speed };
+}
+
+function _dealSpeedFor(dist, d, arc) {
+  let lo = 0, hi = 20000;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (_dealSimulate(m, d, arc).dist < dist) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+
+// ── Rendering: 3D cards with a shadow on the felt ──
+function _dealCardEl(entry) {
+  const { width, height } = _getCardSize();
+  const el = document.createElement('div');
+  el.className = 'deal-card3d';
+  el.innerHTML = '<div class="dface dback card card-back"></div><div class="dface dfront card deal-unknown">?</div>';
+  const sh = document.createElement('div');
+  sh.className = 'deal-shadow';
+  el._w = width; el._h = height; el._entry = entry; el._shadow = sh;
+  return el;
+}
+
+function _dealSetFace(c, card) {
+  const front = c.el.querySelector('.dfront');
+  if (!front || !card) return;
+  const face = makeCard(card, false, false);
+  face.classList.add('dface', 'dfront');
+  front.replaceWith(face);
+}
+
+function _dealPose(c, now) {
+  const el = c.el, w = el._w, h = el._h;
+  let flip = 0;
+  if (c.flipStart) flip = Math.min(180, ((now ?? performance.now()) - c.flipStart) / 320 * 180);
+  el.style.transform = `translate3d(${(c.x - w / 2).toFixed(1)}px, ${(c.y - h / 2).toFixed(1)}px, ${(c.z + 0.5).toFixed(1)}px) ` +
+    `rotateZ(${c.rot.toFixed(3)}rad) rotateX(${(c.pitch || 0).toFixed(3)}rad) rotateY(${flip.toFixed(1)}deg)`;
+  const sh = el._shadow, k = Math.min(c.z / (_deal ? _deal.cH * 2 : 200), 1);
+  sh.style.transform = `translate3d(${(c.x - w / 2 + c.z * 0.18).toFixed(1)}px, ${(c.y - h / 2 + c.z * 0.1).toFixed(1)}px, 0.2px) rotateZ(${c.rot.toFixed(3)}rad) scale(${(1 + k * 0.25).toFixed(3)})`;
+  sh.style.opacity = (0.45 - k * 0.3).toFixed(2);
+  return flip < 180 && c.flipStart;
+}
+
+// ── HUD and zones ──
+function _dealHud(text) { const el = document.getElementById('deal-msg'); if (el) el.textContent = text; }
+
+function _dealTarget(d) {
+  return d.pending ? d.pending.entry.slot : d.next < d.order.length ? d.order[d.next].slot : null;
+}
+
+// Paint the zones on the felt: a light tint per team, the target player's zone in gold, lines on the borders
+function _dealDrawZones() {
+  const d = _deal;
+  if (!d) return;
+  const target = d.mode === 'manual' && !d.scored ? _dealTarget(d) : null;
+  const key = `${d.done.length}|${target}|${d.done.length ? d.done[d.done.length - 1].x : 0}`;
+  if (key === d.zoneKey) return;
+  d.zoneKey = key;
+  const cv = d.zoneCanvas, ctx = cv.getContext('2d'), cs = DEAL.ZONE_CELL;
+  const nx = cv.width, ny = cv.height, pts = _dealZonePoints(d);
+  const own = new Int8Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) own[j * nx + i] = _dealOwner(pts, (i + 0.5) * cs, (j + 0.5) * cs);
+  const fill = slot => slot === target ? 'rgba(255,215,0,0.20)' : d.slotTeam[slot] === 0 ? 'rgba(90,150,220,0.10)' : 'rgba(220,90,90,0.10)';
+  ctx.clearRect(0, 0, nx, ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const o = own[j * nx + i];
+    const edge = (i + 1 < nx && own[j * nx + i + 1] !== o) || (j + 1 < ny && own[(j + 1) * nx + i] !== o);
+    ctx.fillStyle = edge ? 'rgba(255,255,255,0.45)' : fill(o);
+    ctx.fillRect(i, j, 1, 1);
+  }
+}
+
+function _dealUpdateHud() {
+  const d = _deal;
+  if (!d) return;
+  const deckLeft = d.order.length - d.next;
+  d.deckEl.querySelector('.deal-count').textContent = deckLeft;
+  d.deckEl.style.visibility = deckLeft > 0 ? '' : 'hidden';
+  _dealDrawZones();
+  const btn = document.getElementById('deal-auto');
+  btn.textContent = d.scored ? 'Continue ▶' : d.mode === 'manual' ? 'Deal the rest ⏩' : 'Skip ⏩';
+  btn.style.display = d.scored || deckLeft > 0 || d.flying.size ? '' : 'none';
+  document.getElementById('deal-controls').style.display = d.mode === 'manual' && !d.scored && !d.autoing ? '' : 'none';
+  if (d.mode === 'manual' && !d.pending && !d.scored && d.next < d.order.length) {
+    const s = d.order[d.next].slot;
+    const who = s === 0 ? 'you' : `P${d.order[d.next].seat}`;
+    _dealHud(`Card ${d.next + 1}/40 → ${who}` + (d.misses ? ` · dealt again: ${d.misses}` : ''));
+  }
+}
+
+function _dealSyncControls() {
+  const arc = document.getElementById('deal-arc');
+  if (arc) { arc.value = _dealCtl.arc; document.getElementById('deal-arc-v').textContent = `${Math.round(_dealCtl.arc)}°`; }
+}
+
+// ── A thrown card stopped: is it in the right player's zone? ──
+const _DEAL_FLIP_MSG = {
+  speed: 'It flipped: thrown too hard',
+  steep: 'It flipped: it came down too steep, lower the arc',
+  wobble: 'It flipped: it wobbled in the air, hold it off-centre to spin it',
+  trip: 'It flipped: it caught another card',
+  rail: 'It flipped: it hit the edge of the table',
+};
+
+function _dealSettled(c) {
+  const d = _deal;
+  if (!d) return;
+  d.flying.delete(c);
+  const j = _dealJudge(d, c.x, c.y);
+  if (c.auto || (!c.flip && j.slot === c.entry.slot)) {
+    d.done.push(c);
+    if (!c.auto) c.el.classList.add('dealt');           // can be tapped to pick it up and throw it again
+    _dealMaybeFinish();
+    return;
+  }
+  d.pending = c;
+  d.misses++;
+  c.el.classList.add('misplaced');
+  if (c.flip) _dealReveal(c);
+  const why = c.flip ? _DEAL_FLIP_MSG[c.flip] :
+    j.slot === 0 ? 'It stopped short, in your zone' : `It landed in P${d.slotSeat[j.slot]}'s zone`;
+  _dealHud(`${why}. Tap it to deal it again`);
+  _dealUpdateHud();
+}
+
+// Turn a flipped card face up: your own cards are known here; anyone else's is asked from the server, which tells
+// only the dealer, only during the deal
+function _dealReveal(c) {
+  const d = _deal;
+  if (c.flipStart) return;
+  c.flipStart = performance.now();
+  d.anim.add(c);
+  const known = c.entry.card ? Promise.resolve(c.entry.card) :
+    fetch(`/api/rooms/${currentRoomId}/deal_reveal`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player_id: myPlayerId, seat: c.entry.seat, index: c.entry.round }),
+    }).then(r => r.ok ? r.json() : null).then(j => j && j.card).catch(() => null);
+  known.then(card => { if (_deal === d && card) _dealSetFace(c, card); });
+}
+
+// Tap a card that has to be dealt again: it goes back on the deck
+function _dealRetrieve(e) {
+  const d = _deal;
+  const el = e.target.closest && e.target.closest('.deal-card3d');
+  if (!d || !el || d.mode !== 'manual' || d.scored || d.autoing) return;
+  let c;
+  if (d.pending) {
+    if (el !== d.pending.el) return;
+    c = d.pending;
+    d.pending = null;
+    d.next--;                                        // the same card is next again
+  } else {
+    // A card already dealt: pick it up and throw it again before going on
+    if (d.held || d.flying.size) return;
+    c = d.done.find(x => x.el === el && !x.auto);
+    if (!c) return;
+    d.done.splice(d.done.indexOf(c), 1);
+    d.misses++;
+    const i = d.order.indexOf(c.entry);
+    d.order.splice(i, 1);
+    d.next--;
+    d.order.splice(d.next, 0, c.entry);
+    _dealHud('Picked up: throw it again');
+  }
+  e.preventDefault(); e.stopPropagation();
+  d.anim.delete(c);
+  c.el.style.transition = 'transform 280ms ease-in, opacity 280ms ease-in';
+  c.flipStart = null;
+  c.x = d.deck.x; c.y = d.deck.y; c.z = d.cH * 0.6; c.rot = 0; c.pitch = 0;
+  _dealPose(c);
+  c.el.style.opacity = '0.3';
+  c.el._shadow.remove();
+  setTimeout(() => c.el.remove(), 290);
+  _dealUpdateHud();
+}
+
+function _dealLoop(t) {
+  const d = _deal;
+  if (!d) return;
+  const dt = Math.min(0.033, Math.max(0, (t - (d.lastT || t)) / 1000));
+  d.lastT = t;
+  for (const c of [...d.flying]) {
+    if (c.phase === 'held') continue;
+    let moving = true;
+    for (let i = 0; i < 4 && moving; i++) moving = _dealStep(c, dt / 4, d, d.done);
+    if (c.flip && !c.flipStart) _dealReveal(c);     // it turns over as it lands, and shows its face
+    _dealPose(c, t);
+    if (!moving) _dealSettled(c);
+  }
+  for (const c of [...d.anim]) if (!_dealPose(c, t)) d.anim.delete(c);
+  d.raf = requestAnimationFrame(_dealLoop);
+}
+
+function _dealLaunch(c, vx, vy, arc, spin) {
+  const rot = c.rot;
+  Object.assign(c, _dealBody(c.x, c.y, vx, vy, arc, spin, !!c.auto), { rot });
+  c.el.style.transition = '';
+  _deal.flying.add(c);
+}
+
+// Take the next card off the deck as a physics body
+function _dealTakeCard() {
+  const d = _deal;
+  const entry = d.order[d.next++];
+  const el = _dealCardEl(entry);
+  d.table.appendChild(el._shadow);
+  d.table.appendChild(el);
+  if (entry.card) _dealSetFace({ el }, entry.card);
+  const c = { entry, el, x: d.deck.x, y: d.deck.y, z: 4, vz: 0, vx: 0, vy: 0, rot: (Math.random() - 0.5) * 0.06, w: 0, pitch: 0, phase: 'held' };
+  _dealPose(c);
+  return c;
+}
+
+// An automatic throw to a spot in front of the player: always lands and never flips
+function _dealAutoThrow() {
+  const d = _deal;
+  if (!d || d.next >= d.order.length) return;
+  const c = _dealTakeCard();
+  c.auto = true;
+  const z = _dealZonesNow(d)[c.entry.slot];
+  const spread = z.n ? d.cW * 0.35 : d.cW * 0.25;
+  const tx = z.x + (Math.random() - 0.5) * spread, ty = z.y + (Math.random() - 0.5) * spread;
+  const dx = tx - c.x, dy = ty - c.y, dist = Math.hypot(dx, dy) || 1;
+  const v = _dealSpeedFor(dist, d, DEAL.AUTO_ARC);
+  _dealLaunch(c, dx / dist * v, dy / dist * v, DEAL.AUTO_ARC, 0);
+  _dealUpdateHud();
+}
+
+async function _dealAutoRest() {
+  const d = _deal;
+  d.autoing = true;
+  if (d.pending) { d.pending.el._shadow.remove(); d.pending.el.remove(); d.anim.delete(d.pending); d.pending = null; d.next--; }
+  _dealUpdateHud();
+  while (_deal === d && d.next < d.order.length) {
+    _dealAutoThrow();
+    await _sleep(DEAL.AUTO_GAP);
+  }
+}
+
+// Skip / Deal the rest / Continue
+function dealAutoButton() {
+  const d = _deal;
+  if (!d) return;
+  if (d.scored || d.mode === 'auto' || d.autoing) { _dealFinish(); return; }
+  if (d.held) { _gripEnd(d.held.grip); d.held.el._shadow.remove(); d.held.el.remove(); d.next--; d.held = null; }
+  _dealAutoRest();
+}
+
+function _dealMaybeFinish() {
+  const d = _deal;
+  _dealUpdateHud();
+  if (d.done.length !== d.order.length) return;
+  const manual = d.done.filter(c => !c.auto).length;
+  if (d.mode === 'manual' && manual >= 8) setTimeout(() => { if (_deal === d) _dealShowScore(); }, 350);
+  else setTimeout(() => { if (_deal === d) _dealFinish(); }, 450);
+}
+
+// How tightly each player's cards landed: rms distance from their centre, in card widths, mapped to 0-100.
+// Only cards you threw yourself count; every card dealt again costs a few points off the total.
+function _dealScore(d) {
+  const players = {};
+  [0, 1, 2, 3].forEach(slot => {
+    const cs = d.done.filter(c => !c.auto && c.entry.slot === slot);
+    if (cs.length < 2) return;
+    const mx = cs.reduce((a, c) => a + c.x, 0) / cs.length, my = cs.reduce((a, c) => a + c.y, 0) / cs.length;
+    const rms = Math.sqrt(cs.reduce((a, c) => a + (c.x - mx) ** 2 + (c.y - my) ** 2, 0) / cs.length) / d.cW;
+    const score = Math.round(100 * Math.min(1, Math.max(0, (DEAL.SCORE_LOOSE - rms) / (DEAL.SCORE_LOOSE - DEAL.SCORE_TIGHT))));
+    players[slot] = { score, x: mx, y: my };
+  });
+  const vals = Object.values(players).map(p => p.score);
+  const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+  return { players, total: Math.max(0, Math.round(avg - DEAL.MISS_COST * d.misses)), complete: d.done.every(c => !c.auto) };
+}
+
+function _dealShowScore() {
+  const d = _deal;
+  const sc = _dealScore(d);
+  d.scored = true;
+  Object.values(sc.players).forEach(p => {
+    const b = document.createElement('div');
+    b.className = 'deal-badge ' + (p.score >= 75 ? 'good' : p.score >= 40 ? 'ok' : 'bad');
+    b.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, ${(d.cH * 0.5).toFixed(1)}px) rotateX(${-d.tilt}deg) translate(-50%, -50%)`;
+    b.textContent = p.score;
+    d.table.appendChild(b);
+  });
+  let best = 0;
+  try { best = Number(localStorage.getItem(DEAL_BEST_KEY)) || 0; } catch (e) { /* storage unavailable */ }
+  let tail;
+  if (!sc.complete) tail = ' · partly auto-dealt, not a record';
+  else if (sc.total > best) { tail = best ? ` · new best (was ${best})!` : ' · first record!'; try { localStorage.setItem(DEAL_BEST_KEY, String(sc.total)); } catch (e) { /* ignore */ } }
+  else tail = ` · best ${best}`;
+  _dealHud(`Deal score ${sc.total}/100` + (d.misses ? ` (${d.misses} dealt again)` : '') + tail);
+  _dealUpdateHud();
+}
+
+function _dealTeardown(d) {
+  cancelAnimationFrame(d.raf);
+  window.removeEventListener('keydown', d.onKey);
+  d.layer.classList.remove('active', 'leaving');
+  d.layer.querySelector('.deal-scene').innerHTML = '';
+  document.body.classList.remove('dealing');
+  d.resolve();
+}
+
+// Fade the table out and give control back to the game
+function _dealFinish() {
+  const d = _deal;
+  if (!d) return;
+  _deal = null;
+  d.layer.classList.add('leaving');
+  setTimeout(() => _dealTeardown(d), 380);
+}
+
+// Leaving the game mid-deal
+function _abortDeal() {
+  const d = _deal;
+  if (!d) return;
+  _deal = null;
+  _dealTeardown(d);
+}
+
+// ── Mapping the screen onto the tilted table: a homography from the projected table corners ──
+function _homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let col = 0; col < 8; col++) {                       // Gaussian elimination with partial pivoting
+    let piv = col;
+    for (let r = col + 1; r < 8; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+    [A[col], A[piv]] = [A[piv], A[col]]; [b[col], b[piv]] = [b[piv], b[col]];
+    for (let r = 0; r < 8; r++) {
+      if (r === col) continue;
+      const f = A[r][col] / A[col][col];
+      for (let k = col; k < 8; k++) A[r][k] -= f * A[col][k];
+      b[r] -= f * b[col];
+    }
+  }
+  const h = b.map((v, i) => v / A[i][i]);
+  return (x, y) => { const w = h[6] * x + h[7] * y + 1; return { x: (h[0] * x + h[1] * y + h[2]) / w, y: (h[3] * x + h[4] * y + h[5]) / w }; };
+}
+
+function _dealScreenToTable(d) {
+  const pts = d.corners.map(el => { const r = el.getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; });
+  return _homography(pts, [[0, 0], [d.W, 0], [0, d.H], [d.W, d.H]]);
+}
+
+// ── Deck input: press on the deck where you want to hold the card, flick towards the player, let go ──
+function _dealPointerDown(e) {
+  const d = _deal;
+  if (!d || d.mode !== 'manual' || d.autoing || d.scored || d.pending || d.held || d.flying.size || d.next >= d.order.length) return;
+  e.preventDefault();
+  d.deckEl.setPointerCapture(e.pointerId);
+  d.map = _dealScreenToTable(d);
+  const c = _dealTakeCard();
+  c.z = d.cH * 0.35;
+  d.held = c;
+  const p = d.map(e.clientX, e.clientY);
+  d.grab = { x: p.x, y: p.y, id: e.pointerId };
+  d.samples = [{ t: e.timeStamp, x: p.x, y: p.y }];
+  // Where on the top card you pressed is where you hold it
+  const rx = Math.max(-d.cW / 2, Math.min(d.cW / 2, p.x - c.x)), ry = Math.max(-d.cH / 2, Math.min(d.cH / 2, p.y - c.y));
+  c.grip = _gripStart({ el: c.el, rx, ry, cW: d.cW, cH: d.cH, rot: c.rot, x: c.x + rx, y: c.y + ry,
+    onPose: (cx, cy, rot) => { c.x = cx; c.y = cy; c.rot = rot; _dealPose(c); } });
+  _dealUpdateHud();
+}
+
+function _dealPointerMove(e) {
+  const d = _deal;
+  if (!d || !d.held || e.pointerId !== d.grab.id) return;
+  e.preventDefault();
+  const pts = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+  pts.forEach(q => { const p = d.map(q.clientX, q.clientY); d.samples.push({ t: q.timeStamp || e.timeStamp, x: p.x, y: p.y }); });
+  const last = d.samples[d.samples.length - 1];
+  while (d.samples.length > 2 && last.t - d.samples[0].t > 150) d.samples.shift();
+  let ox = last.x - d.grab.x, oy = last.y - d.grab.y;
+  const R = d.cH * DEAL.HOLD_RADIUS, len = Math.hypot(ox, oy);
+  if (len > R) { ox *= R / len; oy *= R / len; }
+  _gripMove(d.held.grip, d.grab.x + ox, d.grab.y + oy);   // your finger (the card swings around it)
+}
+
+function _dealPointerUp(e) {
+  const d = _deal;
+  if (!d || !d.held || e.pointerId !== d.grab.id) return;
+  const c = d.held;
+  d.held = null;
+  _gripEnd(c.grip);
+  if (e.type === 'pointercancel') { c.el._shadow.remove(); c.el.remove(); d.next--; _dealUpdateHud(); return; }
+  const p = d.map(e.clientX, e.clientY);
+  const last = d.samples[d.samples.length - 1];
+  if (p.x !== last.x || p.y !== last.y) d.samples.push({ t: e.timeStamp, x: p.x, y: p.y });
+  const f = _flickRelease(d.samples, e.timeStamp);
+  if (!f.thrown) {
+    Object.assign(c, { z: 0, vx: 0, vy: 0, w: 0, phase: 'slide', t: 0, wob: 0 });   // let go gently: placed where it is
+    d.flying.add(c);
+    return;
+  }
+  _dealLaunch(c, f.vx, f.vy, _dealCtl.arc, _gripSpin(c.grip, f.vx, f.vy));
+  _hapticTick(8);
+}
+
+// ── Grip: where you hold a card sets its spin (deal and play) ──
+// While you drag, the card hangs from your finger: moving it swings the card so its centre trails behind (a
+// preview of the spin). When you throw, the pull at the grip point turns the card: spin = GRIP.SPIN × (grip offset
+// × throw direction, in half card heights) × speed (per 1000 px/s). Held at the centre, or at the end facing away
+// from (or toward) the throw: no spin. Held at a side: the most spin, clockwise or not depending on the side.
+const GRIP = {
+  SPIN: 5,           // rad/s per half card height of lever per 1000 px/s
+  SPIN_CAP: 18,      // rad/s
+  SWING_K: 6,        // how strongly moving the finger swings the card
+  SWING_RET: 30,     // spring back to the angle it was picked up at (1/s²)
+  SWING_DAMP: 14,    // damping (1/s)
+  SWING_MAX: 0.45,   // rad
+};
+
+// g: { el (gets a dot at the grip), rx, ry (grip from the card centre, card's own frame, px), cW, cH,
+//      rot (card angle, rad), x, y (finger), onPose(cx, cy, rot) }
+function _gripStart(g) {
+  Object.assign(g, { rot0: g.rot, theta: 0, omega: 0, vx: 0, vy: 0, px: g.x, py: g.y, last: performance.now(), live: true });
+  const dot = document.createElement('span');
+  dot.className = 'grip-dot';
+  dot.style.left = `${(g.cW / 2 + g.rx).toFixed(1)}px`;
+  dot.style.top = `${(g.cH / 2 + g.ry).toFixed(1)}px`;
+  g.el.appendChild(dot);
+  g.dot = dot;
+  const frame = (now) => {
+    if (!g.live || !g.el.isConnected) { g.live = false; return; }
+    const dt = Math.min(0.033, Math.max(0.001, (now - g.last) / 1000));
+    g.last = now;
+    // Finger velocity, smoothed
+    const k = Math.min(1, dt * 25);
+    g.vx += ((g.x - g.px) / dt - g.vx) * k; g.vy += ((g.y - g.py) / dt - g.vy) * k;
+    g.px = g.x; g.py = g.y;
+    // From the finger to the card centre: d = -R(rot) r; moving the finger pulls the centre behind it
+    const a = g.rot0 + g.theta, cs = Math.cos(a), sn = Math.sin(a);
+    const dx = -(g.rx * cs - g.ry * sn), dy = -(g.rx * sn + g.ry * cs);
+    const torque = -(dx * g.vy - dy * g.vx) / (g.cH * g.cH);
+    g.omega += (GRIP.SWING_K * torque - GRIP.SWING_RET * g.theta - GRIP.SWING_DAMP * g.omega) * dt;
+    g.theta = Math.max(-GRIP.SWING_MAX, Math.min(GRIP.SWING_MAX, g.theta + g.omega * dt));
+    g.rot = g.rot0 + g.theta;
+    const c2 = Math.cos(g.rot), s2 = Math.sin(g.rot);
+    g.onPose(g.x - (g.rx * c2 - g.ry * s2), g.y - (g.rx * s2 + g.ry * c2), g.rot);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return g;
+}
+
+function _gripMove(g, x, y) { if (g) { g.x = x; g.y = y; } }
+
+function _gripEnd(g) {
+  if (!g) return;
+  g.live = false;
+  if (g.dot) { g.dot.remove(); g.dot = null; }
+}
+
+// Spin of a throw at (vx, vy) px/s by a card held at g
+function _gripSpin(g, vx, vy) {
+  const v = Math.hypot(vx, vy);
+  if (!g || v < 1) return 0;
+  const cs = Math.cos(g.rot), sn = Math.sin(g.rot);
+  const wx = g.rx * cs - g.ry * sn, wy = g.rx * sn + g.ry * cs;     // grip offset on the table
+  const lever = (wx * vy - wy * vx) / v / (g.cH / 2);
+  const w = GRIP.SPIN * lever * v / 1000;
+  return Math.max(-GRIP.SPIN_CAP, Math.min(GRIP.SPIN_CAP, w));
+}
+
+// Read a flick from pointer samples {t (ms), x, y (px)} when the pointer is let go at tRelease (used by the deal
+// and by play). Velocity = the last 90ms of movement × GAIN; holding still for a moment before letting go, or moving
+// slower than MIN_THROW, means no throw. (The spin comes from the grip, _gripSpin; the shape of the gesture is
+// left free for future effects.)
+function _flickRelease(samples, tRelease) {
+  const end = samples[samples.length - 1];
+  const recent = samples.filter(s => end.t - s.t <= 90);
+  const a = recent[0];
+  const dtS = Math.max((end.t - a.t) / 1000, 0.008);
+  const vx = (end.x - a.x) / dtS * DEAL.GAIN, vy = (end.y - a.y) / dtS * DEAL.GAIN;
+  const paused = tRelease - end.t > 110;
+  const thrown = recent.length >= 2 && !paused && Math.hypot(vx, vy) >= DEAL.MIN_THROW;
+  return { thrown, vx, vy };
+}
+
+// A card flicked onto the table during play: it flies with the deal's physics (arc and spin controls, curve, wobble,
+// slide, table edge) inside the table area, but always lands face up. f = { vx, vy, spin }. Resolves when it rests.
+function _throwOnTable(ghost, from, f, zone) {
+  const { width: cW, height: cH } = _getCardSize();
+  const W = zone.width, H = zone.height, diag = Math.hypot(W, H);
+  const world = { W, H, cW, cH, gravity: DEAL.GRAVITY * diag / 1000, friction: DEAL.FRICTION * diag / 1000, flipSpeed: Infinity };
+  const c = _dealBody(from.x - zone.left, from.y - zone.top, f.vx, f.vy, _dealCtl.arc, f.spin, false);
+  c.keepFace = true;
+  c.rot = (ghost._p.rot || 0) * Math.PI / 180;
+  ghost.style.transition = 'none';
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    let last = t0;
+    const frame = (now) => {
+      const dt = Math.min(0.033, Math.max(0, (now - last) / 1000));
+      last = now;
+      let moving = true;
+      for (let i = 0; i < 4 && moving; i++) moving = _dealStep(c, dt / 4, world, null);
+      const p = { cx: zone.left + c.x, cy: zone.top + c.y, rot: c.rot * 180 / Math.PI };
+      const lift = Math.min(c.z / (cH * 2), 1);
+      ghost._p = p;
+      ghost.style.transform = `perspective(${(cH * 8).toFixed(0)}px) translate3d(${p.cx - ghost._w / 2}px, ${p.cy - ghost._h / 2}px, 0) ` +
+        `rotate(${p.rot}deg) rotateX(${(c.pitch || 0).toFixed(3)}rad) scale(${(1 + lift * 0.25).toFixed(3)})`;
+      if (moving && now - t0 < 4000) requestAnimationFrame(frame);
+      else resolve();
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+function _hapticTick(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not supported */ } }
+
+// Arc from the keyboard (W/S)
+function _dealKey(e) {
+  const d = _deal;
+  if (!d || d.mode !== 'manual' || e.target.closest?.('input, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w' || k === 's') _dealCtl.arc = Math.min(DEAL.ARC_MAX, Math.max(DEAL.ARC_MIN, _dealCtl.arc + (k === 'w' ? 4 : -4)));
+  else return;
+  _dealSyncControls();
+}
+
+// ── The scene: table, players, deck ──
+function _dealAvatar(slot, seat, team, isDealer, d) {
+  const av = document.createElement('div');
+  av.className = `deal-avatar av-t${team}` + (isDealer ? ' dealer' : '');
+  av.innerHTML = `<div class="av-head"></div><div class="av-body"></div><div class="av-name">P${seat}${isDealer ? ' · deals' : ''}</div>`;
+  const aw = d.cW * 1.9, ah = d.cW * 2.3;
+  av.style.width = aw + 'px'; av.style.height = ah + 'px';
+  const pos = { 1: { x: -aw * 0.35, y: d.H * 0.42 }, 2: { x: d.W / 2, y: -d.cH * 0.15 }, 3: { x: d.W + aw * 0.35, y: d.H * 0.42 } }[slot];
+  av.style.transform = `translate3d(${(pos.x - aw / 2).toFixed(1)}px, ${(pos.y - ah).toFixed(1)}px, 0) rotateX(${-d.tilt}deg)`;
+  return av;
+}
+
+// Fit the tilted table and the players inside the board
+function _dealFit(d) {
+  const scene = d.scene;
+  scene.style.transform = 'none';
+  const bb = d.layer.getBoundingClientRect();
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  [...d.corners, ...scene.querySelectorAll('.deal-avatar')].forEach(el => {
+    const q = el.getBoundingClientRect();
+    l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+  });
+  const ctl = document.getElementById('deal-controls');
+  const m = 8, top = 44;                                    // room for the message bar at the top…
+  const bottom = d.mode === 'manual' && ctl ? ctl.offsetHeight + 14 : m;   // …and for the arc/spin controls
+  const s = Math.min((bb.width - 2 * m) / (r - l), (bb.height - top - bottom) / (b - t));
+  const tx = (bb.left + bb.width / 2) - ((l + r) / 2) * s, ty = (bb.bottom - bottom) - b * s;
+  scene.style.transformOrigin = '0 0';
+  scene.style.transform = `translate(${(tx - bb.left).toFixed(1)}px, ${(ty - bb.top).toFixed(1)}px) scale(${s.toFixed(4)})`;
+}
+
+// Play out the deal of the hand in `data`; resolves when the hand can be shown
+function runDeal(data, mode) {
+  return new Promise(resolve => {
+    const board = document.getElementById('board');
+    const layer = document.getElementById('deal-layer');
+    const sceneEl = layer.querySelector('.deal-scene');
+    const b = board.getBoundingClientRect();
+    const { width: cW, height: cH } = _getCardSize();
+    // The table keeps sensible proportions (not a corridor on a tall phone); the view scales it to fit
+    const W = Math.min(b.width, b.height * 1.5), H = Math.min(b.height, b.width * (b.height > b.width ? 1.6 : 1.25));
+    const tilt = b.height > b.width ? DEAL.TILT_PORTRAIT : DEAL.TILT;
+    const me = data.my_seat;
+    const slotOf = seat => (seat - me + 4) % 4;
+    const dealerSlot = slotOf(data.dealer);
+
+    // 10 rounds, one card at a time, counter-clockwise from the player after the dealer
+    const order = [];
+    const mine = [...(data.hands?.[String(me)] || [])];
+    for (let r = 0; r < 10; r++) {
+      for (let k = 1; k <= 4; k++) {
+        const seat = ((data.dealer - k) % 4 + 4) % 4;
+        order.push({ seat, slot: slotOf(seat), round: r, card: seat === me ? mine[r] || null : null });
+      }
+    }
+
+    resetPiles();
+    document.body.classList.add('dealing');
+    layer.classList.add('active');
+    layer.classList.remove('leaving');
+    sceneEl.innerHTML = '';
+    sceneEl.style.perspective = (Math.max(W, H) * 1.35).toFixed(0) + 'px';
+    const table = document.createElement('div');
+    table.className = 'deal-table';
+    Object.assign(table.style, { width: W + 'px', height: H + 'px', transform: `rotateX(${tilt}deg)` });
+    sceneEl.appendChild(table);
+    const corners = [[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => {
+      const m = document.createElement('div');
+      m.className = 'deal-corner';
+      m.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      table.appendChild(m);
+      return m;
+    });
+    const zoneCanvas = document.createElement('canvas');
+    zoneCanvas.className = 'deal-zonemap';
+    zoneCanvas.width = Math.ceil(W / DEAL.ZONE_CELL); zoneCanvas.height = Math.ceil(H / DEAL.ZONE_CELL);
+    Object.assign(zoneCanvas.style, { width: zoneCanvas.width * DEAL.ZONE_CELL + 'px', height: zoneCanvas.height * DEAL.ZONE_CELL + 'px' });
+    table.appendChild(zoneCanvas);
+
+    const slotSeat = {}, slotTeam = {};
+    [0, 1, 2, 3].forEach(seat => { slotSeat[slotOf(seat)] = seat; slotTeam[slotOf(seat)] = seat % 2; });
+    const hands = _dealHandSpots(W, H, cW, cH);
+    _deal = {
+      mode, order, layer, scene: sceneEl, table, corners, zoneCanvas, slotSeat, slotTeam, hands, dealerSlot, resolve,
+      W, H, cW, cH, tilt, scored: false,
+      gravity: DEAL.GRAVITY * Math.hypot(W, H) / 1000,
+      friction: DEAL.FRICTION * Math.hypot(W, H) / 1000,
+      next: 0, done: [], flying: new Set(), anim: new Set(), pending: null, held: null, misses: 0, autoing: false,
+    };
+    const d = _deal;
+    [1, 2, 3].forEach(slot => table.appendChild(_dealAvatar(slot, slotSeat[slot], slotTeam[slot], slot === dealerSlot, d)));
+
+    // The deck, in front of the dealer
+    const seed = _dealSeed(d, dealerSlot), hs = hands[dealerSlot];
+    d.deck = dealerSlot === 0 ? { x: W / 2, y: hs.y - cH * 0.15 } : seed;
+    const deckEl = document.createElement('div');
+    deckEl.className = 'deal-deck3d' + (mode === 'manual' ? ' mine' : '');
+    deckEl.innerHTML = '<div class="card card-back"></div><div class="card card-back"></div><div class="card card-back"></div><span class="deal-count"></span>';
+    deckEl.style.transform = `translate3d(${d.deck.x}px, ${d.deck.y}px, 0)`;
+    table.appendChild(deckEl);
+    d.deckEl = deckEl;
+    deckEl.addEventListener('pointerdown', _dealPointerDown);
+    deckEl.addEventListener('pointermove', _dealPointerMove);
+    deckEl.addEventListener('pointerup', _dealPointerUp);
+    deckEl.addEventListener('pointercancel', _dealPointerUp);
+    table.addEventListener('pointerdown', _dealRetrieve);
+
+    // Landing harder than this flips the card: how fast a throw 30% longer than the farthest player touches down
+    const far = Math.max(...[0, 1, 2, 3].filter(s => s !== dealerSlot).map(s => {
+      const q = _dealSeed(d, s); return Math.hypot(q.x - d.deck.x, q.y - d.deck.y);
+    }));
+    d.flipSpeed = _dealSimulate(_dealSpeedFor(far * 1.3, d, DEAL.ARC_DEFAULT), d, DEAL.ARC_DEFAULT).touchdown;
+
+    _dealSyncControls();
+    _dealUpdateHud();                                       // (shows the controls before measuring the fit)
+    _dealFit(d);
+    d.onKey = _dealKey;
+    window.addEventListener('keydown', d.onKey);
+    if (mode === 'manual') _dealHud('Your deal: flick each card into the highlighted zone (hold it off-centre to spin it). Tap a dealt card to throw it again');
+    else _dealHud(`P${data.dealer} is dealing…`);
+    d.raf = requestAnimationFrame(_dealLoop);
+    if (mode === 'auto') setTimeout(() => { if (_deal === d) _dealAutoRest(); }, 400);
+  });
+}
+
+(function setupDealControls() {
+  const arc = document.getElementById('deal-arc');
+  if (!arc) return;
+  arc.min = DEAL.ARC_MIN; arc.max = DEAL.ARC_MAX;
+  arc.addEventListener('input', () => { _dealCtl.arc = Number(arc.value); _dealSyncControls(); });
+  _dealSyncControls();
+})();
 
 // ── Taking cards ─────────────────────────────────────────────────────────
 // Everything in `group` is moved by the same transition, `followers` ride along under the leader
@@ -1454,10 +2344,10 @@ async function runPlayAnimation(lm) {
   if (!pend) overlay.innerHTML = '';
   label.style.opacity = '0';
 
-  const seat = lm.seat, team = seat % 2;
+  const seat = lm.seat, team = seat % 2, slot = actualToSlot(seat);
   const { width: cW, height: cH } = _getCardSize();
-  const seatEl = document.getElementById(`seat-${seat}`);
-  const handEl = document.getElementById(`hand-${seat}`);
+  const seatEl = document.getElementById(`seat-${slot}`);
+  const handEl = document.getElementById(`hand-${slot}`);
   const tcEl   = document.getElementById('table-cards');
   const seatC  = _centerOf(seatEl);
   const tableC = _centerOf(tcEl);
@@ -1482,14 +2372,14 @@ async function runPlayAnimation(lm) {
     tcRect = tcEl.getBoundingClientRect();
     spot = pend
       ? { x: pend.ghost._p.cx - cW / 2 - tcRect.left, y: pend.ghost._p.cy - cH / 2 - tcRect.top, rot: pend.ghost._p.rot }
-      : computeLandingSpot(seat, tcRect);
+      : computeLandingSpot(slot, tcRect);
     tableCardPositions[lm.card.idx] = { ...spot, z: tableZCounter++ };
   }
   const finalRot = spot ? spot.rot : (Math.random() - 0.5) * 16;
 
   // The first player of a team to take something decides where that team's pile is
   if (isCapture && pileState[team].seat === null) pileState[team].seat = seat;
-  const pileC = pileCenter(pileState[team].seat ?? seat);
+  const pileC = pileCenter(actualToSlot(pileState[team].seat ?? seat), team);
 
   const nearestTo = (p, list) => [...list].sort((a, b) => Math.hypot(a.pos.x - p.x, a.pos.y - p.y) - Math.hypot(b.pos.x - p.x, b.pos.y - p.y));
   const centroid = capSnaps.length
@@ -1525,7 +2415,7 @@ async function runPlayAnimation(lm) {
     // The hand (the player's own, unless they threw the card themselves) takes hold of the card …
     let hand = null;
     if (!pend) {
-      hand = _makeHand(seat);
+      hand = _makeHand(slot);
       overlay.appendChild(hand);
       _placeHand(hand, startC.x, startC.y);
       await _sleep(20);
@@ -1540,15 +2430,15 @@ async function runPlayAnimation(lm) {
         await _carry(mainGhost, hand, startC, { x: tcRect.left + spot.x + cW / 2, y: tcRect.top + spot.y + cH / 2 }, finalRot, 380 + Math.random() * 80);
       }
       _settle(mainGhost);
-      await _pushApart(seat, lm.card.idx, mainGhost, hand);
-      if (hand) await _handAway(hand, seat);
+      await _pushApart(slot, lm.card.idx, mainGhost, hand);
+      if (hand) await _handAway(hand, slot);
       // mainGhost stays: it is the new table card until cleanup() swaps in the real one
 
     } else if (lm.scopa) {
       if (hand) {
         await _carry(mainGhost, hand, startC, centroid, finalRot, 380 + Math.random() * 80);
         _settle(mainGhost);
-        await _handAway(hand, seat);
+        await _handAway(hand, slot);
       }
       await _sweep([mainGhost, ...captureGhosts], pend ? centroid : centroid, pileC, 900);
       tidyPile(team);
@@ -1571,7 +2461,7 @@ async function runPlayAnimation(lm) {
         leader = order.shift();                              // the card that was already on the table
         overlay.appendChild(leader);                         // … on top
         _settle(mainGhost);
-        hand = _makeHand((seat + 2) % 4);                    // the partner reaches in from the opposite side
+        hand = _makeHand((slot + 2) % 4);                    // the partner reaches in from the opposite side
         overlay.appendChild(hand);
         _placeHand(hand, leader._p.cx, leader._p.cy);
         leader.style.boxShadow = '0 8px 18px rgba(0,0,0,0.5)';
@@ -1592,7 +2482,9 @@ async function runPlayAnimation(lm) {
 
 // ── Dragging / throwing your own cards ────────────────────────────────────
 // Tap: the hand plays the card. Drag and let go: the card lands where you drop it. Flick: it flies on in
-// the direction (and with the speed) of the flick. The card then stays in the overlay until the move arrives.
+// the direction (and with the speed) of the flick, spinning by where you hold it (GRIP). The card then stays in
+// the overlay until the move arrives. In a tight hand the next card covers part of this one: the visible strip you
+// press on stands for the whole card, and the card comes out of the hand with that point under your finger.
 let pendingThrow = null;      // { seat, cardIdx, ghost, handCardEl, ready }
 let _suppressClick = false;
 
@@ -1621,7 +2513,7 @@ function setupOwnCardDrag() {
     if (pendingThrow || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const el = e.target.closest('.card.valid');
     if (!el || !gameState) return;
-    st = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, drag: false, pts: [], ghost: null };
+    st = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, drag: false, pts: [], ghost: null, grip: null };
   });
 
   handEl.addEventListener('pointermove', (e) => {
@@ -1633,18 +2525,26 @@ function setupOwnCardDrag() {
       if (!card) { st = null; return; }
       st.drag = true;
       try { handEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic or already released pointer */ }
-      const c = _centerOf(st.el);
-      st.off = { x: c.x - st.x0, y: c.y - st.y0 };
-      st.ghost = _makeGhost(card, c.x, c.y, 0);
+      // Grip: where you pressed, the visible strip stretched over the whole card
+      const r = st.el.getBoundingClientRect();
+      let visRight = r.right;
+      const next = st.el.nextElementSibling;
+      if (next) { const nr = next.getBoundingClientRect(); if (nr.left < r.right && nr.left > r.left + 4) visRight = nr.left; }
+      const fx = Math.max(0, Math.min(1, (st.x0 - r.left) / (visRight - r.left)));
+      const fy = Math.max(0, Math.min(1, (st.y0 - r.top) / r.height));
+      const { width: cW, height: cH } = _getCardSize();
+      const rx = (fx - 0.5) * cW, ry = (fy - 0.5) * cH;
+      st.ghost = _makeGhost(card, e.clientX - rx, e.clientY - ry, 0);
       document.getElementById('anim-overlay').appendChild(st.ghost);
       st.el.style.visibility = 'hidden';
+      const ghost = st.ghost;
+      st.grip = _gripStart({ el: ghost, rx, ry, cW, cH, rot: 0, x: e.clientX, y: e.clientY,
+        onPose: (cx, cy, rot) => _setPose(ghost, { cx, cy, rot: rot * 180 / Math.PI }) });
     }
     const now = performance.now();
     st.pts.push({ t: now, x: e.clientX, y: e.clientY });
-    while (st.pts.length > 2 && now - st.pts[0].t > 120) st.pts.shift();
-    const a = st.pts[0], b = st.pts[st.pts.length - 1];
-    const vx = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
-    _setPose(st.ghost, { cx: e.clientX + st.off.x, cy: e.clientY + st.off.y, rot: Math.max(-18, Math.min(18, vx * 14)) });
+    while (st.pts.length > 2 && now - st.pts[0].t > 150) st.pts.shift();
+    _gripMove(st.grip, e.clientX, e.clientY);
   });
 
   const finish = async (e, cancelled) => {
@@ -1652,20 +2552,15 @@ function setupOwnCardDrag() {
     const s = st; st = null;
     if (!s.drag) return;                                    // a tap: the card's own click handler plays it
     _suppressClick = true; setTimeout(() => { _suppressClick = false; }, 60);
+    _gripEnd(s.grip);
     const { width: cW, height: cH } = _getCardSize();
     const ghost = s.ghost;
     const cur = { x: ghost._p.cx, y: ghost._p.cy };
-    const now = performance.now();
-    const pts = s.pts.filter(p => now - p.t < 100);
-    let vx = 0, vy = 0;
-    if (pts.length >= 2) {
-      const a = pts[0], b = pts[pts.length - 1], dt = Math.max(b.t - a.t, 1);
-      vx = (b.x - a.x) / dt; vy = (b.y - a.y) / dt;
-    }
-    const speed = Math.hypot(vx, vy);
+    const f = s.pts.length ? _flickRelease(s.pts, performance.now()) : { thrown: false, vx: 0, vy: 0 };
+    f.spin = _gripSpin(s.grip, f.vx, f.vy);
     const zone = document.getElementById('table-cards').getBoundingClientRect();
-    const flick = speed > 0.6;
-    const raw = flick ? { x: cur.x + vx * 280, y: cur.y + vy * 280 } : cur;
+    const flick = f.thrown;
+    const raw = flick ? { x: cur.x + f.vx * 0.25, y: cur.y + f.vy * 0.25 } : cur;
     const back = raw.y > zone.bottom + cH * 0.5 || cancelled;   // let go over the hand (or flicked toward it): not played
 
     pendingThrow = { seat: gameState.my_seat, cardIdx: parseInt(s.el.dataset.cardIdx), ghost, handCardEl: s.el, ready: false };
@@ -1676,26 +2571,18 @@ function setupOwnCardDrag() {
       cancelThrow();
       return;
     }
-    const target = _clampToTable(raw);
-    const finalRot = flick ? (Math.random() - 0.5) * 40 : (Math.random() - 0.5) * 12;
-    const dist = Math.hypot(target.x - cur.x, target.y - cur.y);
-    const ms = flick ? Math.max(200, Math.min(520, 160 + dist * 0.9)) : 120;
-    const spins = flick ? Math.max(1, Math.round(speed * 1.6)) * 360 * (vx >= 0 ? 1 : -1) : 0;
-    const startRot = ghost._p.rot;
-    await new Promise(resolve => {
-      const t0 = performance.now();
-      ghost.style.transition = 'none';
-      const frame = (nowT) => {
-        const t = Math.min((nowT - t0) / ms, 1);
-        const e1 = 1 - Math.pow(1 - t, 3);                  // leaves fast, slows down
-        _setPose(ghost, {
-          cx: cur.x + (target.x - cur.x) * e1, cy: cur.y + (target.y - cur.y) * e1,
-          rot: startRot + (finalRot + spins - startRot) * e1,
-        });
-        if (t < 1) requestAnimationFrame(frame); else resolve();
-      };
-      requestAnimationFrame(frame);
-    });
+    let target, finalRot;
+    if (flick) {                                            // flies with the deal's physics
+      await _throwOnTable(ghost, cur, f, zone);
+      target = _clampToTable({ x: ghost._p.cx, y: ghost._p.cy });
+      finalRot = ((ghost._p.rot % 360) + 540) % 360 - 180;
+    } else {                                                // let go gently: placed where it is
+      target = _clampToTable(cur);
+      finalRot = (Math.random() - 0.5) * 12;
+      _go(ghost, target.x, target.y, 120, { easing: 'ease-out', rot: finalRot });
+      await _sleep(130);
+    }
+    ghost.style.transition = 'none';
     _setPose(ghost, { cx: target.x, cy: target.y, rot: finalRot });
     _settle(ghost);
     pendingThrow.ready = true;
@@ -1916,29 +2803,47 @@ function showBreakdown(bd, handNum, gameScores) {
     ['Scope',      bd.scope],
   ];
 
-  let total0 = 0, total1 = 0;
+  // Expected points (xP): what the bot-only replays of this same deal gave each team (games with humans)
+  const rv = gameState && gameState.review;
+  const showXp = !!rv;
+  const xpOf = (key, t) => rv && rv.hand_xp ? rv.hand_xp[key][t] : null;
+  const xpCell = v => showXp ? `<td class="xp">${v === null || v === undefined ? '…' : v.toFixed(1)}</td>` : '';
+  document.getElementById('breakdown-head').innerHTML = showXp
+    ? `<tr><th>Category</th><th>Team 0</th><th class="xp" title="Expected points: average of ${rv.runs || 16} bot-only replays of this deal">xP</th><th>Team 1</th><th class="xp">xP</th></tr>`
+    : '<tr><th>Category</th><th>Team 0</th><th>Team 1</th></tr>';
+  // Detail rows are built with 3 cells: give them empty xP cells
+  if (showXp) tbody.querySelectorAll('tr').forEach(tr => {
+    const tds = tr.querySelectorAll(':scope > td');
+    if (tds.length === 1) tds[0].colSpan = 5;
+    else if (tds.length === 3) { tds[1].after(document.createElement('td')); tr.appendChild(document.createElement('td')); }
+  });
+
+  let total0 = 0, total1 = 0, xpTot0 = 0, xpTot1 = 0;
   categories.forEach(([name, pts]) => {
     if (!pts) return;
     const p0 = pts['0'] ?? 0;
     const p1 = pts['1'] ?? 0;
     total0 += p0;
     total1 += p1;
+    const key = name.toLowerCase(), x0 = xpOf(key, 0), x1 = xpOf(key, 1);
+    xpTot0 += x0 ?? 0; xpTot1 += x1 ?? 0;
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${name}</td>
-      <td class="${p0 > p1 ? 'winner' : 'loser'}">${p0 > 0 ? '+'+p0 : '–'}</td>
-      <td class="${p1 > p0 ? 'winner' : 'loser'}">${p1 > 0 ? '+'+p1 : '–'}</td>
+      <td class="${p0 > p1 ? 'winner' : 'loser'}">${p0 > 0 ? '+'+p0 : '–'}</td>${xpCell(x0)}
+      <td class="${p1 > p0 ? 'winner' : 'loser'}">${p1 > 0 ? '+'+p1 : '–'}</td>${xpCell(x1)}
     `;
     tbody.appendChild(tr);
   });
+  const haveXp = !!(rv && rv.hand_xp);
 
   // Totals row
   const ttr = document.createElement('tr');
   ttr.style.borderTop = '1px solid #555';
   ttr.innerHTML = `
     <td style="font-weight:700">Hand Total</td>
-    <td class="${total0 > total1 ? 'winner' : 'loser'}" style="font-weight:700">+${total0}</td>
-    <td class="${total1 > total0 ? 'winner' : 'loser'}" style="font-weight:700">+${total1}</td>
+    <td class="${total0 > total1 ? 'winner' : 'loser'}" style="font-weight:700">+${total0}</td>${xpCell(haveXp ? xpTot0 : null)}
+    <td class="${total1 > total0 ? 'winner' : 'loser'}" style="font-weight:700">+${total1}</td>${xpCell(haveXp ? xpTot1 : null)}
   `;
   tbody.appendChild(ttr);
 
@@ -1947,8 +2852,8 @@ function showBreakdown(bd, handNum, gameScores) {
   const gtr = document.createElement('tr');
   gtr.innerHTML = `
     <td style="color:#aaa;font-size:0.9rem;font-weight:600">Game Score</td>
-    <td class="${gs0 > gs1 ? 'winner' : 'loser'}" style="font-size:0.9rem;font-weight:600">${gs0}</td>
-    <td class="${gs1 > gs0 ? 'winner' : 'loser'}" style="font-size:0.9rem;font-weight:600">${gs1}</td>
+    <td class="${gs0 > gs1 ? 'winner' : 'loser'}" style="font-size:0.9rem;font-weight:600">${gs0}</td>${xpCell(haveXp ? rv.game_xp[0] : null)}
+    <td class="${gs1 > gs0 ? 'winner' : 'loser'}" style="font-size:0.9rem;font-weight:600">${gs1}</td>${xpCell(haveXp ? rv.game_xp[1] : null)}
   `;
   tbody.appendChild(gtr);
 
@@ -1977,8 +2882,59 @@ function showBreakdown(bd, handNum, gameScores) {
   document.querySelectorAll('.breakdown-detail').forEach(el => el.style.display = 'none');
 
   renderEvalSummary(isGameOver ? gameState && gameState.eval : null);
+  renderReview(gameState && gameState.review);
 
   document.getElementById('breakdown-panel').classList.add('visible');
+}
+
+// After every hand: your team so far compared with the reference bot (LEONE) playing your seats on the same deals,
+// several times (computed by the server in the background, see game_store.py; it only covers hands already played)
+function renderReview(rv) {
+  const box = document.getElementById('review-summary');
+  if (!rv) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const ref = _esc(rv.reference || 'LEONE');
+  if (rv.runs === undefined) {
+    box.innerHTML = rv.pending ? `<div><b>You vs ${ref}</b> — ${ref} is replaying your deals… (the comparison appears here)</div>`
+      : `<div><b>You vs ${ref}</b> — comparison not available for this game</div>`;
+    return;
+  }
+  const sg = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(d);
+  const ci = rv.bot_se ? ` <span style="font-weight:400;color:#aaa">± ${(1.96 * rv.bot_se).toFixed(1)}</span>` : '';
+  box.innerHTML = `
+    <div><b>You vs ${ref}</b> ${rv.hands < 4 ? `after hand ${rv.hands} of 4` : 'over the whole game'}</div>
+    <div>Your margin <b>${sg(rv.you_margin, 0)}</b> · ${ref}: avg <b>${sg(rv.bot_margin)}</b> (${sg(rv.bot_min, 0)} … ${sg(rv.bot_max, 0)}, won ${rv.bot_wins}/${rv.runs})</div>
+    <div class="rv-delta ${rv.delta >= 0 ? 'good' : 'bad'}">You − ${ref}: ${sg(rv.delta)}${ci}</div>
+    ${renderLineups(rv, sg)}
+    <div class="rv-note">xP = expected points: the average of ${rv.runs} bot-only games on these same deals, ${ref} in
+    your place and the same bots in the other seats. Margin = your team's score minus the
+    opponents', over the hands played so far; ± is the 95% range of ${ref}'s average.</div>`;
+}
+
+// The simulated lineups (who sat where) and what the same deals gave each team in them, for the game so far
+function renderLineups(rv, sg) {
+  const lus = rv.lineups || [];
+  if (!lus.length) return '';
+  const gs = (gameState && gameState.game_scores) || {};
+  const teams = s => `${_esc(s[0])} + ${_esc(s[2])} <span style="color:#888">vs</span> ${_esc(s[1])} + ${_esc(s[3])}`;
+  const rows = lus.map(lu => `<tr><td>${_esc(lu.label)}<div class="rv-seats">${teams(lu.seats)}</div></td>` +
+    `<td>${lu.game_xp[0].toFixed(1)}</td><td>${lu.game_xp[1].toFixed(1)}</td><td>${lu.runs}</td></tr>`).join('');
+  // The reference lineup and the swapped one are the same two teams on both sides of the deals (duplicate):
+  // their difference is how much stronger one team is, with the luck of the cards removed
+  let dup = '';
+  const a = lus.find(l => l.name === 'ref'), b = lus.find(l => l.name === 'swap');
+  if (a && b) {
+    const t = rv.team ?? 0, o = 1 - t;
+    const lead = ((a.game_xp[t] - a.game_xp[o]) + (b.game_xp[o] - b.game_xp[t])) / 2;
+    dup = `<div class="rv-note">Duplicate (${_esc(a.label)} + ${_esc(b.label)}): your side's bots
+      (${_esc(a.seats[t])} + ${_esc(a.seats[t + 2])}) lead the other side's by <b>${sg(lead)}</b> points per game so far, with the cards evened out.</div>`;
+  }
+  return `<table class="rv-lineups">
+      <tr><th>Simulated lineup (team 0 vs team 1)</th><th>xP 0</th><th>xP 1</th><th>games</th></tr>
+      <tr><td>This game</td><td>${gs['0'] ?? '–'}</td><td>${gs['1'] ?? '–'}</td><td></td></tr>
+      ${rows}
+      ${lus.length < (rv.lineups_total || 0) ? `<tr><td colspan="4" style="color:#999">${rv.lineups_total - lus.length} more lineup(s) simulating…</td></tr>` : ''}
+    </table>${dup}`;
 }
 
 // Evaluation mode: results of the finished game + running session statistics
@@ -2077,7 +3033,7 @@ async function closeBreakdown() {
 
 // ── Settings (text size, card size, suggestions) ──────────────────────────
 const SETTINGS_KEY = 'scopone.settings';
-const settings = { textScale: 1, cardScale: 1, hints: true, pileCounts: false };
+const settings = { textScale: 1, cardScale: 1, hints: true, pileCounts: false, dealing: 'manual', cardStyle: 'cartoon' };
 
 function hintsOn() { return settings.hints; }
 
@@ -2087,6 +3043,11 @@ function applySettings() {
   root.style.setProperty('--card-scale', String(settings.cardScale));
   document.body.classList.toggle('hints-off', !settings.hints);
   document.body.classList.toggle('pile-counts', settings.pileCounts);
+  root.style.setProperty('--card-back-img', settings.cardStyle === 'classic' ? 'url(cards/back.webp)' : `url("${CardArt.backUrl()}")`);
+  // Faces already on screen follow the card style
+  document.querySelectorAll('.card[data-card-suit]').forEach(el => {
+    el.style.backgroundImage = `url("${cardFaceUrl({ suit: el.dataset.cardSuit, value: Number(el.dataset.cardValue) })}")`;
+  });
   document.querySelectorAll('#settings-modal .seg').forEach(seg => {
     const cur = String(settings[seg.dataset.setting]);
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
@@ -2125,12 +3086,14 @@ function relayoutTable() {
 }
 
 function setSetting(key, raw) {
-  settings[key] = (key === 'hints' || key === 'pileCounts') ? raw === 'true' : parseFloat(raw);
+  settings[key] = (key === 'hints' || key === 'pileCounts') ? raw === 'true' : (key === 'dealing' || key === 'cardStyle') ? raw : parseFloat(raw);
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ }
   applySettings();
   if (key === 'hints') {
     _lastRendered.moveLog = null;
     if (gameState) updateLog(gameState);
+  } else if (key === 'cardStyle') {
+    // nothing to lay out again
   } else {
     relayoutTable();
   }
@@ -2240,3 +3203,261 @@ function toggleMenu() {
 document.getElementById('menu-modal')?.addEventListener('click', (e) => {
   if (e.target.id === 'menu-modal') toggleMenu();
 });
+// ── Archive: your saved games (server: /api/archive/*, game_store.py) ──────
+// List → a game: every hand as dealt, its moves, the points with the simulations' xP, the simulated lineups (and
+// their games' moves), and the other games that were dealt the same cards. Only finished games can be opened.
+const ARCH_SUITS = ['denari', 'coppe', 'bastoni', 'spade'];
+const ARCH_CATS = ['carte', 'denari', 'settebello', 'primiera', 'napola', 'scope'];
+const ARCH_CAT_LABEL = {carte: 'Carte', denari: 'Denari', settebello: 'Settebello', primiera: 'Primiera',
+                        napola: 'Napola', scope: 'Scope'};
+const ARCH_PAGE = 30;
+let _arch = {games: [], more: false, game: null, matches: null, hand: 0, play: 'game', plays: {}, mySeat: null,
+             trail: []};
+
+function _archCard(i) {
+  const suit = ARCH_SUITS[Math.floor(i / 10)], value = i % 10 + 1;
+  const url = cardFaceUrl({suit, value});
+  const color = suit === 'denari' || suit === 'coppe' ? 'red' : 'black';
+  return `<div class="card ${color}" title="${VALUE_LABELS[value]} di ${suit}"
+               style="background-image:url(&quot;${url}&quot;)"></div>`;
+}
+
+function _archSeatName(seat) {
+  if (!seat) return '?';
+  return seat.kind === 'human' ? (seat.username || 'Player') : (seat.bot || 'Bot');
+}
+
+function _archDate(t) {
+  const d = new Date(t * 1000);
+  return d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) + ' ' +
+         d.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
+}
+
+function _archTeams(seats, mySeat) {
+  const name = s => `<span class="${s === mySeat ? 'arch-me' : ''}">${_esc(_archSeatName(seats[s]))}</span>`;
+  return [`${name(0)} &amp; ${name(2)}`, `${name(1)} &amp; ${name(3)}`];
+}
+
+function openArchive() {
+  showScreen('screen-archive');
+  _arch.trail = [];
+  archiveList(true);
+}
+
+function archiveBack() {
+  if (_arch.trail.length) {
+    const prev = _arch.trail.pop();
+    if (prev) archiveGame(prev, true); else archiveList(false);
+  } else if (_arch.game) {
+    archiveList(false);
+  } else {
+    showScreen('screen-home');
+  }
+}
+
+async function archiveList(reload) {
+  _arch.game = null;
+  document.getElementById('archive-title').textContent = '📜 Archive';
+  document.getElementById('archive-back').textContent = 'Back to Home';
+  const body = document.getElementById('archive-body');
+  if (reload || !_arch.games.length) {
+    body.innerHTML = '<p class="arch-note">Loading…</p>';
+    _arch.games = [];
+    await _archLoadMore();
+  }
+  _archRenderList();
+}
+
+async function _archLoadMore() {
+  if (!myPlayerId) return;
+  try {
+    const resp = await fetch(`/api/archive/my?player_id=${encodeURIComponent(myPlayerId)}` +
+                             `&offset=${_arch.games.length}&limit=${ARCH_PAGE}`);
+    const data = resp.ok ? await resp.json() : {games: []};
+    _arch.games.push(...data.games);
+    _arch.more = data.games.length === ARCH_PAGE;
+  } catch (e) {
+    _arch.more = false;
+  }
+}
+
+function _archRenderList() {
+  const body = document.getElementById('archive-body');
+  const search = `
+    <div class="join-row">
+      <input id="arch-search" class="pregame-input" type="text" placeholder="Deck key or deal key">
+      <button class="pregame-btn blue" onclick="archiveSearch()">Find</button>
+    </div>`;
+  if (!_arch.games.length) {
+    body.innerHTML = search + '<p class="arch-note">No saved games yet: every game you play online is saved here.</p>';
+    return;
+  }
+  const rows = _arch.games.map(g => {
+    const [a, b] = _archTeams(g.seats, g.my_seat);
+    const team = g.my_seat % 2;
+    let res = '<span class="arch-dim">unfinished</span>', delta = '';
+    if (g.finished) {
+      const mine = team === 0 ? g.score0 : g.score1, theirs = team === 0 ? g.score1 : g.score0;
+      res = `<b class="${mine > theirs ? 'arch-win' : mine < theirs ? 'arch-loss' : ''}">${g.score0}–${g.score1}</b>`;
+      const r = g.result && g.result.teams && g.result.teams[String(team)];
+      if (r) {
+        const d = r.delta;
+        delta = `<span class="${d >= 0 ? 'arch-win' : 'arch-loss'}" title="Your margin minus ${_esc(g.result.reference)}'s, same cards">
+                   ${d >= 0 ? '+' : ''}${d.toFixed(1)} vs ${_esc(g.result.reference)}</span>`;
+      }
+    }
+    const mode = g.mode === 'eval' ? ' · eval' : g.mode === 'watch' ? ' · watched' : '';
+    const click = g.finished ? `onclick="archiveGame('${g.game_id}')"` : '';
+    return `<div class="arch-row${g.finished ? '' : ' disabled'}" ${click}>
+      <div class="arch-row-top"><span class="arch-dim">${_archDate(g.started_at)}${mode}</span>${delta}</div>
+      <div class="arch-row-main"><span>${a}</span>${res}<span>${b}</span></div>
+    </div>`;
+  }).join('');
+  const more = _arch.more ? '<button class="pregame-btn grey" onclick="archiveMore()">Load more</button>' : '';
+  body.innerHTML = search + `<div class="arch-list">${rows}</div>` + more;
+}
+
+async function archiveMore() {
+  await _archLoadMore();
+  _archRenderList();
+}
+
+async function archiveSearch() {
+  const q = document.getElementById('arch-search').value.trim();
+  if (!q) return;
+  const key = q.includes(';') ? 'deal' : 'deck';
+  const body = document.getElementById('archive-body');
+  const resp = await fetch(`/api/archive/search?${key}=${encodeURIComponent(q)}`);
+  const data = resp.ok ? await resp.json() : {games: []};
+  const list = data.games.length ? _archMatchList(data.games)
+                                 : '<p class="arch-note">No finished game was dealt these cards.</p>';
+  body.innerHTML = `<p class="arch-note">${key === 'deal' ? 'Deal' : 'Deck'} found in ${data.games.length} game(s)</p>${list}
+    <button class="pregame-btn grey" onclick="archiveList(false)">Back to the list</button>`;
+}
+
+function _archMatchList(games, hand) {
+  return '<div class="arch-list">' + games.map(g => {
+    const [a, b] = _archTeams(g.seats, null);
+    const h = g.hand !== null && g.hand !== undefined && hand === undefined ? ` · hand ${g.hand + 1}` : '';
+    return `<div class="arch-row" onclick="archiveGame('${g.game_id}', false, true)">
+      <div class="arch-row-top"><span class="arch-dim">${_archDate(g.started_at)}${h}</span>
+        <span class="arch-dim">${g.sims ? g.sims + ' simulated' : ''}</span></div>
+      <div class="arch-row-main"><span>${a}</span><b>${g.score0}–${g.score1}</b><span>${b}</span></div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+async function archiveGame(id, back, push) {
+  if (push && _arch.game) _arch.trail.push(_arch.game.game_id);
+  else if (!back && !push) _arch.trail = [];
+  const listed = _arch.games.find(g => g.game_id === id);
+  _arch.mySeat = listed ? listed.my_seat : null;
+  const body = document.getElementById('archive-body');
+  body.innerHTML = '<p class="arch-note">Loading…</p>';
+  document.getElementById('archive-back').textContent = 'Back';
+  try {
+    const [g, m] = await Promise.all([
+      fetch(`/api/archive/games/${id}`).then(r => r.ok ? r.json() : Promise.reject(r.status)),
+      fetch(`/api/archive/games/${id}/matches`).then(r => r.ok ? r.json() : null)]);
+    _arch.game = g; _arch.matches = m; _arch.hand = 0; _arch.play = 'game'; _arch.plays = {game: g.moves};
+  } catch (e) {
+    body.innerHTML = '<p class="arch-note">This game cannot be opened.</p>';
+    return;
+  }
+  document.getElementById('archive-title').textContent = `📜 ${_archDate(_arch.game.started_at)}`;
+  _archRenderGame();
+}
+
+function archiveHand(h) { _arch.hand = h; _archRenderGame(); }
+
+async function archivePlay(v) {
+  // v: 'game' or 'lineup:run'
+  if (!_arch.plays[v]) {
+    const [lu, run] = v.split(':');
+    const resp = await fetch(`/api/archive/games/${_arch.game.game_id}/sims/${lu}/${run}`);
+    if (!resp.ok) return;
+    const sim = await resp.json();
+    _arch.plays[v] = sim.moves;
+    _arch.plays[v + ':seats'] = sim.seats;
+  }
+  _arch.play = v;
+  _archRenderGame();
+}
+
+function _archRenderGame() {
+  const g = _arch.game, h = _arch.hand, me = _arch.mySeat;
+  const [a, b] = _archTeams(g.seats, me);
+  const head = `<div class="arch-row-main arch-final"><span>${a}</span><b>${g.score0}–${g.score1}</b><span>${b}</span></div>`;
+  const tabs = '<div class="arch-tabs">' + [0, 1, 2, 3].map(i =>
+    `<button class="${i === h ? 'active' : ''}" onclick="archiveHand(${i})">Hand ${i + 1}</button>`).join('') + '</div>';
+
+  // The four hands as dealt, in play order from the first player
+  const f = g.first_seats[h];
+  const dealt = [0, 1, 2, 3].map(i => {
+    const s = ((f - i) % 4 + 4) % 4;
+    const cards = [...g.deals[h][s]].sort((x, y) => (x % 10) - (y % 10) || x - y).map(_archCard).join('');
+    return `<div class="arch-seat arch-t${s % 2}"><div class="arch-seat-name">${i === 0 ? '▶ ' : ''}${_esc(_archSeatName(g.seats[s]))}
+      ${s === me ? '<small>(you)</small>' : ''}</div><div class="arch-cards">${cards}</div></div>`;
+  }).join('');
+
+  // Points of this hand, and what the simulated lineups got with the same cards (xP, team 0 / team 1)
+  const pts = g.points[h];
+  const lus = g.lineups.filter(lu => lu.runs);
+  const luHead = lus.map(lu => `<th colspan="2" title="${_esc(lu.label)}: ${_esc(lu.seats.join(', '))}">${_esc(lu.name)} xP</th>`).join('');
+  const rows = ARCH_CATS.map(c => `<tr><td>${ARCH_CAT_LABEL[c]}</td><td>${pts[c][0] || '–'}</td><td>${pts[c][1] || '–'}</td>` +
+    lus.map(lu => `<td class="xp">${lu.hand_xp[h][c][0].toFixed(2)}</td><td class="xp">${lu.hand_xp[h][c][1].toFixed(2)}</td>`).join('') + '</tr>').join('');
+  const sum = (o, t) => ARCH_CATS.reduce((acc, c) => acc + o[c][t], 0);
+  const tot = `<tr class="arch-tot"><td>Hand</td><td>${sum(pts, 0)}</td><td>${sum(pts, 1)}</td>` +
+    lus.map(lu => `<td class="xp">${sum(lu.hand_xp[h], 0).toFixed(1)}</td><td class="xp">${sum(lu.hand_xp[h], 1).toFixed(1)}</td>`).join('') + '</tr>';
+  const table = `<table class="arch-table"><thead><tr><th></th><th>A</th><th>B</th>${luHead}</tr></thead>
+    <tbody>${rows}${tot}</tbody></table>`;
+
+  // Moves of this hand (40), of the real game or of a simulated one
+  const moves = _arch.plays[_arch.play].slice(h * 40, h * 40 + 40);
+  const seats = _arch.play === 'game' ? g.seats.map(_archSeatName) : _arch.plays[_arch.play + ':seats'];
+  const opts = [`<option value="game">This game</option>`].concat(lus.flatMap(lu =>
+    Array.from({length: Math.min(lu.runs, 10)}, (_, r) =>
+      `<option value="${lu.index}:${r}" ${_arch.play === `${lu.index}:${r}` ? 'selected' : ''}>${_esc(lu.label)} · game ${r + 1}</option>`))).join('');
+  const moveRows = moves.map(([s, c, cap], i) => {
+    const take = cap === null ? '' : cap.length ? `<span class="arch-arrow">→</span>${cap.map(_archCard).join('')}`
+                                                : '<span class="arch-arrow">→ asso piglia tutto</span>';
+    return `<div class="arch-move arch-t${s % 2}"><span class="arch-mv-no">${i + 1}</span>
+      <span class="arch-mv-name">${_esc(seats[s])}</span><span class="arch-cards">${_archCard(c)}${take}</span></div>`;
+  }).join('');
+
+  // The simulated lineups over the whole game
+  const luTable = lus.length ? `<table class="arch-table"><thead><tr><th>Lineup</th><th>Games</th><th>A</th><th>B</th><th>A wins</th></tr></thead><tbody>` +
+    lus.map(lu => `<tr><td title="${_esc(lu.seats.join(', '))}">${_esc(lu.label)}<div class="arch-dim">${_esc(lu.seats.join(' · '))}</div></td>
+      <td>${lu.runs}</td><td>${lu.final_xp[0].toFixed(1)}</td><td>${lu.final_xp[1].toFixed(1)}</td>
+      <td>${Math.round(100 * lu.wins[0] / lu.runs)}%</td></tr>`).join('') + '</tbody></table>'
+    : '<p class="arch-note">No simulations for this game.</p>';
+
+  // Other games dealt the same cards
+  const m = _arch.matches;
+  let same = '';
+  if (m) {
+    const hm = m.hands[h].games;
+    same = `<div class="arch-sub">Same cards elsewhere</div>
+      <p class="arch-note">Whole deck: ${m.deck.length ? m.deck.length + ' other game(s)' : 'never dealt before'} ·
+        this hand: ${hm.length ? hm.length + ' other game(s)' : 'never dealt before'}</p>
+      ${hm.length ? _archMatchList(hm, h) : ''}
+      <p class="arch-key" title="Search this to find the deck again">deck ${_esc(g.deck_key)}</p>`;
+  }
+
+  let res = '';
+  const team = me === null || me === undefined ? null : me % 2;
+  const r = g.result && team !== null && g.result.teams[String(team)];
+  if (r) {
+    res = `<p class="arch-note">Your team's margin ${r.you_margin >= 0 ? '+' : ''}${r.you_margin} vs
+      ${_esc(g.result.reference)}'s ${r.bot_margin >= 0 ? '+' : ''}${r.bot_margin.toFixed(1)} with the same cards
+      (${r.runs} games): <b class="${r.delta >= 0 ? 'arch-win' : 'arch-loss'}">${r.delta >= 0 ? '+' : ''}${r.delta.toFixed(1)}</b></p>`;
+  }
+
+  document.getElementById('archive-body').innerHTML = `${head}${res}${tabs}
+    <div class="arch-sub">Dealt</div><div class="arch-deal">${dealt}</div>
+    <div class="arch-sub">Points</div>${table}
+    <div class="arch-sub">Moves <select class="arch-select" onchange="archivePlay(this.value)">${opts}</select></div>
+    <div class="arch-moves">${moveRows}</div>
+    <div class="arch-sub">Simulated lineups (whole game)</div>${luTable}
+    ${same}`;
+}

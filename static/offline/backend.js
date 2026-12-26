@@ -151,6 +151,14 @@ function triggerAutoStep(room) {
   }
 }
 
+// Remember the hands as dealt, so a card that flips over during the dealing mini-game can be shown (see server)
+const DEAL_REVEAL_MAX = 6;
+function snapshotDeal(room) {
+  room.dealHandNo = room.state.handNumber;
+  room.dealHands = [0, 1, 2, 3].map((s) => room.state.hands[s].slice());
+  room.dealReveals = 0;
+}
+
 async function createRoom(body) {
   const room = {
     id: `L${String(nextRoomNo++).padStart(3, '0')}`,
@@ -176,6 +184,7 @@ async function createRoom(body) {
     }
   }
   if (room.humanSeats.size === 0) room.visibleHands = new Set([0, 1, 2, 3]);
+  snapshotDeal(room);
   rooms.set(room.id, room);
   triggerAutoStep(room);
   return { room_id: room.id };
@@ -222,6 +231,19 @@ async function route(method, path, body) {
   }
   if (method === 'POST' && path === 'rooms') return createRoom(body);
 
+  if ((m = path.match(/^rooms\/([^/]+)\/deal_reveal$/)) && method === 'POST') {
+    const room = getRoom(m[1]);
+    const st = room.state;
+    if (st.phase !== 'playing' || !room.dealHands || room.dealHandNo !== st.handNumber) throw new HttpError(400, 'No deal in progress');
+    if (room.playerSeats[st.dealer] !== body.player_id) throw new HttpError(403, 'Only the dealer sees cards flipped while dealing');
+    if (st.playsInHand >= 4) throw new HttpError(400, 'The deal is over');
+    if (room.dealReveals >= DEAL_REVEAL_MAX) throw new HttpError(429, 'Too many cards revealed this hand');
+    const hand = room.dealHands[body.seat];
+    if (!hand || !(body.index >= 0 && body.index < hand.length)) throw new HttpError(400, 'Invalid card');
+    room.dealReveals++;
+    return { card: cardDict(hand[body.index]) };
+  }
+
   if ((m = path.match(/^rooms\/([^/]+)\/(toggle_hand|play|choose_capture|step)$/)) && method === 'POST') {
     const room = getRoom(m[1]);
     const st = room.state;
@@ -267,6 +289,7 @@ async function route(method, path, body) {
     if (st.phase === 'hand_over') {
       room.lastHandBreakdown = null;
       startNextHand(st);
+      snapshotDeal(room);
       room.lastMove = null;
       broadcast(room);
       triggerAutoStep(room);

@@ -1,10 +1,11 @@
 // Service worker for the offline web app / iOS home-screen app. The build copies this to <app root>/sw.js.
 // Everything the game needs (UI, JS engine, model weights) is precached, so it runs with no network at all.
-const CACHE_NAME = 'scopone-offline-v4';
+const CACHE_NAME = 'scopone-offline-v8';
 const ASSETS = [
   './',
   'index.html',
   'static/style.css',
+  'static/card_art.js',
   'static/script.js',
   'static/config.js',
   'static/manifest.json',
@@ -17,6 +18,8 @@ const ASSETS = [
   'static/icons/icon-180.png',
   'static/icons/icon-192.png',
   'static/icons/icon-512.png',
+  'static/cards/back.webp',
+  ...['denari', 'coppe', 'bastoni', 'spade'].flatMap((s) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => `static/cards/${s}-${v}.webp`)),
 ];
 
 self.addEventListener('install', (event) => {
