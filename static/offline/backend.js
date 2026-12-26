@@ -4,8 +4,8 @@
 // Payloads mirror server._serialize_for exactly.
 
 import {
-  newGame, getValidActions, applyAction, startNextHand,
-  SUITS, cardSuit, cardValue, PRIMIERA,
+  newGame, getValidActions, applyAction, startNextHand, shuffledDeck,
+  SUITS, cardSuit, cardValue, PRIMIERA, CATEGORIES, categoryPoints,
 } from './engine.js';
 import { PolicyNet, makePlayer } from './ai.js';
 
@@ -26,6 +26,122 @@ const cardDict = (c) => {
   const suit = SUITS[cardSuit(c)];
   return { suit, value: cardValue(c), symbol: SYMBOL[suit], color: COLOR[suit], idx: c };
 };
+
+// ── Simulations: the game's four decks played bot-only, in a background worker (sim_worker.js) ──
+// As on the server (game_store.make_lineups): "ref" = LEONE in your seat, the game's bots elsewhere; "swap" = the
+// same teams with the seats exchanged; "all_ref" = LEONE everywhere. Only the hands already played are compared.
+const REFERENCE = 'LEONE';
+const SIM_RUNS = 30;            // per lineup (~0.1-0.25 s a game on a phone)
+
+function makeLineups(names) {
+  const ref = names.map((b) => (b === null ? REFERENCE : b));
+  const out = [
+    { name: 'ref', label: `${REFERENCE} in your place`, seats: ref },
+    { name: 'swap', label: 'Teams swapped', seats: [0, 1, 2, 3].map((s) => ref[(s + 1) % 4]) },
+  ];
+  if (ref.some((b) => b !== REFERENCE)) out.push({ name: 'all_ref', label: `${REFERENCE} everywhere`, seats: Array(4).fill(REFERENCE) });
+  return out;
+}
+
+let simWorker = null;
+let simJobs = 0;
+const simWaiting = new Map();
+
+function simulate(lineup, decks, dealer) {
+  if (!simWorker) {
+    simWorker = new Worker(new URL('sim_worker.js', import.meta.url), { type: 'module' });
+    simWorker.onmessage = ({ data }) => {
+      const w = simWaiting.get(data.job);
+      simWaiting.delete(data.job);
+      if (w) (data.error ? w.reject(new Error(data.error)) : w.resolve(data.games));
+    };
+  }
+  const job = ++simJobs;
+  const models = {};
+  for (const n of lineup.seats) models[n] = new URL(`static/models/${(AI_MODELS[n] || AI_MODELS.LEONE).file}`, document.baseURI).href;
+  return new Promise((resolve, reject) => {
+    simWaiting.set(job, { resolve, reject });
+    simWorker.postMessage({ job, seats: lineup.seats, models, decks, dealer, runs: SIM_RUNS });
+  });
+}
+
+let simRoom = null;                // the newest game: an older one's simulations stop, so they don't hold it up
+
+async function runSims(room) {
+  simRoom = room;
+  room.simPending = true;
+  try {
+    for (const lu of room.lineups) {            // one after the other: the reference (compared with you) first
+      if (simRoom !== room) return;
+      const games = await simulate(lu, room.decks, room.firstDealer);
+      if (simRoom !== room) return;             // a new game was started
+      room.sims[lu.name] = games.map((g) => g.points);
+      if (lu === room.lineups[room.lineups.length - 1]) room.simPending = false;
+      if (room.state.phase !== 'playing') broadcast(room);   // the recap is on screen: fill it in
+    }
+  } catch (e) {
+    console.warn('[offline backend] simulations failed', e);
+  } finally {
+    room.simPending = false;
+    if (rooms.get(room.id) === room && room.state.phase !== 'playing') broadcast(room);
+  }
+}
+
+function margin(hands, team) {
+  let m = 0;
+  for (const h of hands) for (const c of CATEGORIES) m += h[c][team] - h[c][1 - team];
+  return m;
+}
+
+/** Expected points per team (team 0 / team 1), from the simulations: hand k (1-based) per category, game up to k. */
+function expectedPoints(runs, k) {
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const handXp = {};
+  for (const c of CATEGORIES) handXp[c] = [0, 1].map((t) => mean(runs.map((r) => r[k - 1][c][t])));
+  const gameXp = [0, 1].map((t) => mean(runs.map((r) => r.slice(0, k).reduce((a, h) => a + CATEGORIES.reduce((b, c) => b + h[c][t], 0), 0))));
+  return { hand_xp: handXp, game_xp: gameXp };
+}
+
+/** The recap's comparison (server: _review_payload + game_store.compare), on the hands played so far only. */
+function reviewPayload(room) {
+  const st = room.state;
+  if (st.phase === 'playing' || !room.humanSeats.size || !room.handPoints.length || !room.lineups.length) return null;
+  const k = room.handPoints.length;
+  const team = Math.min(...room.humanSeats) % 2;
+  const ref = room.lineups[0];
+  const refName = ref.seats[Math.min(...room.humanSeats)];
+  let out;
+  const runs = room.sims[ref.name];
+  if (!runs) {
+    out = { pending: room.simPending, reference: refName, team, hands: k };
+  } else {
+    const margins = runs.map((r) => margin(r.slice(0, k), team));
+    const n = margins.length;
+    const mean = margins.reduce((a, b) => a + b, 0) / n;
+    const sd = n > 1 ? Math.sqrt(margins.reduce((a, m) => a + (m - mean) ** 2, 0) / (n - 1)) : 0;
+    const you = margin(room.handPoints, team);
+    out = {
+      team, reference: refName, runs: n, hands: k, you_margin: you, bot_margin: mean,
+      bot_min: Math.min(...margins), bot_max: Math.max(...margins), bot_se: n > 1 ? sd / Math.sqrt(n) : null,
+      bot_wins: margins.filter((m) => m > 0).length, delta: you - mean, ...expectedPoints(runs, k),
+      pending: room.simPending,
+    };
+  }
+  out.lineups = room.lineups.filter((lu) => room.sims[lu.name]).map((lu) => ({
+    name: lu.name, label: lu.label, seats: lu.seats, runs: room.sims[lu.name].length,
+    ...expectedPoints(room.sims[lu.name], k),
+  }));
+  out.lineups_total = room.lineups.length;
+  return out;
+}
+
+/** After every applied move: remember each hand's points as it ends. */
+function afterMove(room, result) {
+  if (result.handOver) {
+    room.lastHandBreakdown = enhanceBreakdown(result.breakdown, room.state.taken);
+    room.handPoints.push(categoryPoints(result.breakdown));
+  }
+}
 
 const rooms = new Map();
 const netCache = new Map();
@@ -102,6 +218,7 @@ function serialize(room, ownedSeat) {
     my_seat: ownedSeat,
     level: room.level,
     eval: null,
+    review: reviewPayload(room),
   };
 }
 
@@ -135,7 +252,7 @@ async function autoStepLoop(room) {
       const action = room.ai[seat](st, getValidActions(st));
       const result = applyAction(st, action);
       room.lastMove = moveInfo(seat, action, result);
-      if (result.handOver) room.lastHandBreakdown = enhanceBreakdown(result.breakdown, st.taken);
+      afterMove(room, result);
       broadcast(room);
       if (st.phase !== 'playing') return;
     }
@@ -160,9 +277,18 @@ function snapshotDeal(room) {
 }
 
 async function createRoom(body) {
+  // The four hands' decks are drawn now, so the simulations can play the same deals
+  const decks = [0, 1, 2, 3].map(() => shuffledDeck());
   const room = {
     id: `L${String(nextRoomNo++).padStart(3, '0')}`,
-    state: newGame(0),
+    state: newGame(0, decks[0]),
+    decks,
+    firstDealer: 0,
+    aiNames: {},
+    handPoints: [],
+    lineups: [],
+    sims: {},
+    simPending: false,
     humanSeats: new Set(body.human_seats || []),
     playerSeats: {},
     ai: {},
@@ -180,12 +306,17 @@ async function createRoom(body) {
     } else {
       const name = (body.ai_types && body.ai_types[String(s)]) || 'LEONE';
       room.ai[s] = await loadPlayer(name);
+      room.aiNames[s] = name in AI_MODELS ? name : 'LEONE';
       room.level = room.level || { name, level: (AI_MODELS[name] || AI_MODELS.LEONE).level };
     }
   }
   if (room.humanSeats.size === 0) room.visibleHands = new Set([0, 1, 2, 3]);
   snapshotDeal(room);
   rooms.set(room.id, room);
+  if (room.humanSeats.size && typeof Worker !== 'undefined') {
+    room.lineups = makeLineups([0, 1, 2, 3].map((s) => (room.humanSeats.has(s) ? null : room.aiNames[s])));
+    runSims(room);
+  }
   triggerAutoStep(room);
   return { room_id: room.id };
 }
@@ -194,7 +325,7 @@ function applyHuman(room, seat, action) {
   const st = room.state;
   const result = applyAction(st, action);
   room.lastMove = moveInfo(seat, action, result);
-  if (result.handOver) room.lastHandBreakdown = enhanceBreakdown(result.breakdown, st.taken);
+  afterMove(room, result);
   broadcast(room);
   triggerAutoStep(room);
   return serialize(room, null);
@@ -288,7 +419,7 @@ async function route(method, path, body) {
     if (st.phase === 'game_over') throw new HttpError(400, 'Game over');
     if (st.phase === 'hand_over') {
       room.lastHandBreakdown = null;
-      startNextHand(st);
+      startNextHand(st, room.decks[st.handNumber]);
       snapshotDeal(room);
       room.lastMove = null;
       broadcast(room);
@@ -300,7 +431,7 @@ async function route(method, path, body) {
     const action = room.ai[seat](st, getValidActions(st));
     const result = applyAction(st, action);
     room.lastMove = moveInfo(seat, action, result);
-    if (result.handOver) room.lastHandBreakdown = enhanceBreakdown(result.breakdown, st.taken);
+    afterMove(room, result);
     broadcast(room);
     return serialize(room, null);
   }

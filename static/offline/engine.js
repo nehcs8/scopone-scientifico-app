@@ -269,6 +269,15 @@ export function scoreBreakdown(taken, scope) {
   };
 }
 
+export const CATEGORIES = ['carte', 'denari', 'settebello', 'primiera', 'napola', 'scope'];
+
+/** A hand's breakdown (category -> {team: pts}) as category -> [team0, team1] (server: game_store.category_points). */
+export function categoryPoints(breakdown) {
+  const out = {};
+  for (const c of CATEGORIES) out[c] = [(breakdown[c] || {})[0] || 0, (breakdown[c] || {})[1] || 0];
+  return out;
+}
+
 export function scoreHand(taken, scope) {
   const total = { 0: 0, 1: 0 };
   for (const part of [carte(taken), denari(taken), settebello(taken), primiera(taken), napola(taken)]) {

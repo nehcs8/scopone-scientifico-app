@@ -94,11 +94,22 @@ export class PolicyNet {
     let x = obs;
     for (const { inDim, w, b, lnW, lnB } of this.blocks) {
       const y = new Float64Array(HIDDEN);
-      for (let j = 0; j < HIDDEN; j++) {
-        let s = b[j];
-        const row = j * inDim;
-        for (let i = 0; i < inDim; i++) s += w[row + i] * x[i];
-        y[j] = s;
+      if (x === obs) {
+        const nz = [];
+        for (let i = 0; i < inDim; i++) if (x[i] !== 0) nz.push(i);
+        for (let j = 0; j < HIDDEN; j++) {
+          let s = b[j];
+          const row = j * inDim;
+          for (const i of nz) s += w[row + i] * x[i];
+          y[j] = s;
+        }
+      } else {
+        for (let j = 0; j < HIDDEN; j++) {
+          let s = b[j];
+          const row = j * inDim;
+          for (let i = 0; i < inDim; i++) s += w[row + i] * x[i];
+          y[j] = s;
+        }
       }
       let mean = 0;
       for (let j = 0; j < HIDDEN; j++) mean += y[j];
