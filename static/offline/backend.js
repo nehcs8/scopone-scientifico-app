@@ -70,12 +70,16 @@ let simRoom = null;                // the newest game: an older one's simulation
 
 async function runSims(room) {
   simRoom = room;
+  const gen = ++room.simGen;                    // a newer run (the deals changed) replaces this one
+  room.sims = {};
+  room.simGames = {};
   room.simPending = true;
+  const stale = () => simRoom !== room || room.simGen !== gen;
   try {
     for (const lu of room.lineups) {            // one after the other: the reference (compared with you) first
-      if (simRoom !== room) return;
-      const games = await simulate(lu, room.decks, room.firstDealer);
-      if (simRoom !== room) return;             // a new game was started
+      if (stale()) return;
+      const games = await simulate(lu, room.decks.map((d) => d.slice()), room.firstDealer);
+      if (stale()) return;                      // a new game was started, or the deals changed
       room.sims[lu.name] = games.map((g) => g.points);
       room.simGames[lu.name] = games;
       if (lu === room.lineups[room.lineups.length - 1]) room.simPending = false;
@@ -84,9 +88,11 @@ async function runSims(room) {
   } catch (e) {
     console.warn('[offline backend] simulations failed', e);
   } finally {
-    room.simPending = false;
-    if (rooms.get(room.id) === room && room.state.phase !== 'playing') broadcast(room);
-    if (room.state.phase === 'game_over') saveGame(room);   // the archived game gets its simulations
+    if (room.simGen === gen) {
+      room.simPending = false;
+      if (rooms.get(room.id) === room && room.state.phase !== 'playing') broadcast(room);
+      if (room.state.phase === 'game_over') saveGame(room);   // the archived game gets its simulations
+    }
   }
 }
 
@@ -189,7 +195,7 @@ async function sha1hex(text) {
 }
 
 async function saveGame(room) {
-  if (!room.humanSeats.size) return;
+  if (!room.humanSeats.size || typeof indexedDB === 'undefined') return;
   try {
     const st = room.state;
     const deals = dealsFromDecks(room.firstDealer, room.decks);
@@ -339,7 +345,7 @@ function serialize(room, ownedSeat) {
       : null;
   }
   let validIndices = [];
-  if (st.phase === 'playing' && room.humanSeats.has(st.currentPlayer) && ownedSeat !== null && st.currentPlayer === ownedSeat) {
+  if (st.phase === 'playing' && !room.dealHold && room.humanSeats.has(st.currentPlayer) && ownedSeat !== null && st.currentPlayer === ownedSeat) {
     validIndices = [...new Set(getValidActions(st).map((a) => a.card))];
   }
   const captureOptions = room.pendingCapture.length
@@ -368,6 +374,8 @@ function serialize(room, ownedSeat) {
     last_move: room.lastMove,
     last_hand_breakdown: room.lastHandBreakdown,
     my_seat: ownedSeat,
+    deal_hold: !!room.dealHold,
+    dealt_hand: room.dealHold && ownedSeat !== null && ownedSeat === st.dealer ? st.hands[ownedSeat].map(cardDict) : null,
     level: room.level,
     eval: null,
     review: reviewPayload(room),
@@ -399,7 +407,7 @@ async function autoStepLoop(room) {
     for (;;) {
       await sleep(aiDelayMs);
       const st = room.state;
-      if (st.phase !== 'playing' || room.humanSeats.has(st.currentPlayer)) return;
+      if (st.phase !== 'playing' || room.dealHold || room.humanSeats.has(st.currentPlayer)) return;
       const seat = st.currentPlayer;
       const action = room.ai[seat](st, getValidActions(st));
       const result = doMove(room, action);
@@ -415,17 +423,31 @@ async function autoStepLoop(room) {
 
 function triggerAutoStep(room) {
   const st = room.state;
-  if (room.humanSeats.size > 0 && st.phase === 'playing' && !room.humanSeats.has(st.currentPlayer) && !room.autoStepping) {
+  if (room.humanSeats.size > 0 && st.phase === 'playing' && !room.dealHold && !room.humanSeats.has(st.currentPlayer) && !room.autoStepping) {
     autoStepLoop(room);
   }
 }
 
-// Remember the hands as dealt, so a card that flips over during the dealing mini-game can be shown (see server)
+// Remember the hands as dealt, so a card that flips over during the dealing mini-game can be shown, and hold the
+// hand while a human dealer deals (see the server's _snapshot_deal / deal_reveal / deal_done)
 const DEAL_REVEAL_MAX = 6;
+const DEAL_HOLD_MS = 120000;
 function snapshotDeal(room) {
   room.dealHandNo = room.state.handNumber;
   room.dealHands = [0, 1, 2, 3].map((s) => room.state.hands[s].slice());
   room.dealReveals = 0;
+  room.dealHold = room.humanSeats.has(room.state.dealer);
+  if (room.dealHold) {
+    const hand = room.state.handNumber;
+    const t = setTimeout(() => { if (room.dealHold && room.state.handNumber === hand) releaseDeal(room); }, DEAL_HOLD_MS);
+    if (t && t.unref) t.unref();               // (Node tests: don't keep the process alive)
+  }
+}
+
+function releaseDeal(room) {
+  room.dealHold = false;
+  broadcast(room);
+  triggerAutoStep(room);
 }
 
 async function createRoom(body) {
@@ -441,6 +463,8 @@ async function createRoom(body) {
     lineups: [],
     sims: {},
     simPending: false,
+    simGen: 0,
+    dealHold: false,
     simGames: {},
     moveBytes: [],
     gameId: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
@@ -523,14 +547,37 @@ async function route(method, path, body, query = new URLSearchParams()) {
   if ((m = path.match(/^rooms\/([^/]+)\/deal_reveal$/)) && method === 'POST') {
     const room = getRoom(m[1]);
     const st = room.state;
-    if (st.phase !== 'playing' || !room.dealHands || room.dealHandNo !== st.handNumber) throw new HttpError(400, 'No deal in progress');
+    if (st.phase !== 'playing' || !room.dealHands || room.dealHandNo !== st.handNumber || !room.dealHold || st.playsInHand > 0) {
+      throw new HttpError(400, 'No deal in progress');
+    }
     if (room.playerSeats[st.dealer] !== body.player_id) throw new HttpError(403, 'Only the dealer sees cards flipped while dealing');
-    if (st.playsInHand >= 4) throw new HttpError(400, 'The deal is over');
-    if (room.dealReveals >= DEAL_REVEAL_MAX) throw new HttpError(429, 'Too many cards revealed this hand');
     const hand = room.dealHands[body.seat];
     if (!hand || !(body.index >= 0 && body.index < hand.length)) throw new HttpError(400, 'Invalid card');
+    const shown = room.dealReveals < DEAL_REVEAL_MAX;
     room.dealReveals++;
-    return { card: cardDict(hand[body.index]) };
+    const card = hand[body.index];
+    // Shuffled back: swapped with a random card still in the deck (the later deal positions, itself included).
+    // Position = round * 4 + i (the i-th player from the first one), which is also its index in this hand's deck.
+    const pos = body.index * 4 + ((st.dealer - 1 - body.seat) % 4 + 4) % 4;
+    const other = pos + Math.floor(Math.random() * (40 - pos));
+    if (other !== pos) {
+      const where = (p) => [((st.dealer - 1 - (p % 4)) % 4 + 4) % 4, Math.floor(p / 4)];
+      const [sa, ra] = where(pos), [sb, rb] = where(other);
+      [st.hands[sa][ra], st.hands[sb][rb]] = [st.hands[sb][rb], st.hands[sa][ra]];
+      const deck = room.decks[st.handNumber];
+      [deck[pos], deck[other]] = [deck[other], deck[pos]];
+      room.dealHands = [0, 1, 2, 3].map((s) => st.hands[s].slice());
+      if (room.lineups.length) runSims(room);    // the deals changed: simulate them again
+    }
+    return { card: shown ? cardDict(card) : null, dealt_hand: st.hands[st.dealer].map(cardDict) };
+  }
+
+  if ((m = path.match(/^rooms\/([^/]+)\/deal_done$/)) && method === 'POST') {
+    const room = getRoom(m[1]);
+    if (!room.dealHold) return { ok: true };
+    if (room.playerSeats[room.state.dealer] !== body.player_id) throw new HttpError(403, 'Only the dealer ends the deal');
+    releaseDeal(room);
+    return { ok: true };
   }
 
   if ((m = path.match(/^rooms\/([^/]+)\/(toggle_hand|play|choose_capture|step)$/)) && method === 'POST') {
@@ -547,6 +594,7 @@ async function route(method, path, body, query = new URLSearchParams()) {
 
     if (op === 'play') {
       if (st.phase !== 'playing') throw new HttpError(400, `Phase is '${st.phase}'`);
+      if (room.dealHold) throw new HttpError(400, 'The dealer is still dealing');
       const seat = st.currentPlayer;
       if (!room.humanSeats.has(seat)) throw new HttpError(400, `Seat ${seat} is not human`);
       checkAuth(room, seat, body.player_id);

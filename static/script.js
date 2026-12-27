@@ -623,6 +623,7 @@ function getStateFingerprint(state) {
     has_breakdown: !!state.last_hand_breakdown,
     capture_options: state.capture_options,
     my_seat: state.my_seat,
+    deal_hold: !!state.deal_hold,
     eval: state.eval ? [state.eval.games, state.eval.delta_n, state.eval.baseline_pending, state.eval.game_recorded] : null,
     review: state.review ? [state.review.pending, state.review.runs ?? 0, state.review.hands, (state.review.lineups || []).length] : null,
   });
@@ -653,6 +654,12 @@ async function _drainWsQueue() {
       // A new hand: play out the deal first (the following AI moves wait in the queue meanwhile)
       const dealMode = _dealModeFor(data);
       if (dealMode) await runDeal(data, dealMode);
+      // The server holds the hand until its dealer is done dealing (or does not deal by hand): if that is you, say so
+      if (data.deal_hold && data.dealer === data.my_seat && data.my_seat !== null && currentRoomId) {
+        fetch(`/api/rooms/${currentRoomId}/deal_done`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player_id: myPlayerId }),
+        }).catch(() => {});
+      }
 
       const lm = data.last_move;
       let finishAnim = null;
@@ -1695,23 +1702,31 @@ function _dealSettled(c) {
   if (c.flip) _dealReveal(c);
   const why = c.flip ? _DEAL_FLIP_MSG[c.flip] :
     j.slot === 0 ? 'It stopped short, in your zone' : `It landed in P${d.slotSeat[j.slot]}'s zone`;
-  _dealHud(`${why}. Tap it to deal it again`);
+  _dealHud(c.flip ? `${why}: it is shuffled back into the deck. Tap it to go on` : `${why}. Tap it to deal it again`);
   _dealUpdateHud();
 }
 
-// Turn a flipped card face up: your own cards are known here; anyone else's is asked from the server, which tells
-// only the dealer, only during the deal
+// Turn a flipped card face up. A card seen while dealing is shuffled back into the deck: the server (which tells
+// only the dealer, only during the deal) shows it and swaps it with a random card still to be dealt, so the next
+// card off the deck may be another one, and your own cards may change
 function _dealReveal(c) {
   const d = _deal;
   if (c.flipStart) return;
   c.flipStart = performance.now();
   d.anim.add(c);
-  const known = c.entry.card ? Promise.resolve(c.entry.card) :
-    fetch(`/api/rooms/${currentRoomId}/deal_reveal`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ player_id: myPlayerId, seat: c.entry.seat, index: c.entry.round }),
-    }).then(r => r.ok ? r.json() : null).then(j => j && j.card).catch(() => null);
-  known.then(card => { if (_deal === d && card) _dealSetFace(c, card); });
+  if (c.entry.card) _dealSetFace(c, c.entry.card);
+  if (d.mode !== 'manual') return;
+  fetch(`/api/rooms/${currentRoomId}/deal_reveal`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ player_id: myPlayerId, seat: c.entry.seat, index: c.entry.round }),
+  }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    if (_deal !== d || !j) return;
+    if (j.card && !c.entry.card) _dealSetFace(c, j.card);
+    if (j.dealt_hand) {
+      // Your cards after the swap: the ones still in the deck may have changed
+      for (const e of d.order) if (e.seat === d.slotSeat[0]) e.card = j.dealt_hand[e.round] || e.card;
+    }
+  });
 }
 
 // Tap a card that has to be dealt again: it goes back on the deck
@@ -2148,7 +2163,7 @@ function runDeal(data, mode) {
 
     // 10 rounds, one card at a time, counter-clockwise from the player after the dealer
     const order = [];
-    const mine = [...(data.hands?.[String(me)] || [])];
+    const mine = [...(data.dealt_hand || data.hands?.[String(me)] || [])];   // your cards in the order they are dealt
     for (let r = 0; r < 10; r++) {
       for (let k = 1; k <= 4; k++) {
         const seat = ((data.dealer - k) % 4 + 4) % 4;
