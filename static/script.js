@@ -3336,7 +3336,7 @@ function _archRenderList() {
     <div class="join-row">
       <input id="arch-search" class="pregame-input" type="text" placeholder="Deck key or deal key">
       <button class="pregame-btn blue" onclick="archiveSearch()">Find</button>
-    </div>`;
+    </div>` + _archTransferBar();
   if (!_arch.games.length) {
     body.innerHTML = search + '<p class="arch-note">No saved games yet: every game you finish is saved here.</p>';
     return;
@@ -3355,7 +3355,7 @@ function _archRenderList() {
                    ${d >= 0 ? '+' : ''}${d.toFixed(1)} vs ${_esc(g.result.reference)}</span>`;
       }
     }
-    const mode = g.mode === 'eval' ? ' · eval' : g.mode === 'watch' ? ' · watched' : '';
+    const mode = g.mode === 'eval' ? ' · eval' : g.mode === 'watch' ? ' · watched' : g.mode === 'phone' ? ' · 📱 phone' : '';
     const click = g.finished ? `onclick="archiveGame('${g.game_id}')"` : '';
     return `<div class="arch-row${g.finished ? '' : ' disabled'}" ${click}>
       <div class="arch-row-top"><span class="arch-dim">${_archDate(g.started_at)}${mode}</span>${delta}</div>
@@ -3509,4 +3509,80 @@ function _archRenderGame() {
     <div class="arch-moves">${moveRows}</div>
     <div class="arch-sub">Simulated lineups (whole game)</div>${luTable}
     ${same}`;
+}
+
+
+// ── Moving the phone's games to a server: Export (offline app) → file → Import (server's archive page) ──
+function _archTransferBar() {
+  if (window.SCOPONE_OFFLINE) {
+    return `<div class="arch-transfer">
+      <button class="pregame-btn grey" onclick="archiveExport()">⬇ Export games to a file</button>
+      <p class="arch-note" id="arch-io-note">To see them on the PC: import the file in the archive of the online app.</p>
+    </div>`;
+  }
+  return `<div class="arch-transfer">
+    <button class="pregame-btn grey" onclick="document.getElementById('arch-import-file').click()">⬆ Import games from the phone</button>
+    <input type="file" id="arch-import-file" accept=".json,application/json,text/plain" style="display:none"
+           onchange="archiveImport(this)">
+    <p class="arch-note" id="arch-io-note"></p>
+  </div>`;
+}
+
+async function archiveExport() {
+  const note = document.getElementById('arch-io-note');
+  try {
+    const data = await (await fetch('/api/archive/export')).json();
+    if (!data.games || !data.games.length) {
+      note.textContent = 'No finished games to export yet.';
+      return;
+    }
+    const name = `scopone-games-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([JSON.stringify(data)], name, {type: 'application/json'});
+    const count = `${data.games.length} game${data.games.length === 1 ? '' : 's'}`;
+    // On a phone: the share sheet (save to Files, AirDrop, mail…); elsewhere: a download
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      try {
+        await navigator.share({files: [file], title: 'Scopone games'});
+        note.textContent = `${count} exported. Import the file in the archive of the online app.`;
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    note.textContent = `${count} exported to ${name}. Import it in the archive of the online app.`;
+  } catch (e) {
+    note.textContent = `Export failed: ${e.message || e}`;
+  }
+}
+
+async function archiveImport(input) {
+  const note = document.getElementById('arch-io-note');
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!myPlayerId) {
+    note.textContent = 'Log in first: the games are added to your account.';
+    return;
+  }
+  note.textContent = `Importing ${file.name}… (every game is replayed to check it)`;
+  try {
+    const resp = await fetch(`/api/archive/import?player_id=${encodeURIComponent(myPlayerId)}`,
+                             {method: 'POST', headers: {'Content-Type': 'application/json'}, body: await file.text()});
+    const r = await resp.json();
+    if (!resp.ok) throw new Error(r.detail || resp.status);
+    await archiveList(true);
+    const parts = [`${r.added} imported`];
+    if (r.already) parts.push(`${r.already} already here`);
+    if (r.rejected) parts.push(`${r.rejected} rejected (${r.errors.map(_esc).join('; ')})`);
+    document.getElementById('arch-io-note').innerHTML = parts.join(', ') + '.';
+  } catch (e) {
+    note.textContent = `Import failed: ${e.message || e}`;
+  }
 }

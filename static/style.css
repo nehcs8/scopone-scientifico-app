@@ -425,6 +425,8 @@ body.eval-mode .eye-btn { display: none; }
 /* ── Archive (screen-archive) ── */
 .pregame-screen.wide.active { max-width: 760px; }
 .arch-note { color: #aaa; font-size: 0.85rem; margin: 0; text-align: center; }
+.arch-transfer { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 12px; }
+.arch-transfer .pregame-btn { width: auto; padding: 8px 16px; font-size: 0.9rem; }
 .arch-dim { color: #888; font-size: 0.78rem; }
 .arch-win { color: #7fd17f; } .arch-loss { color: #e08a7a; }
 .arch-me { text-decoration: underline; text-underline-offset: 3px; }

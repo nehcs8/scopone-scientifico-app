@@ -265,8 +265,31 @@ async function archiveRecord(id) {
   return rec;
 }
 
+// Export: every game on the device as one JSON file, to import into a server's archive (POST /api/archive/import).
+// Bytes are base64; the server replays every game and simulated game on its decks before keeping it.
+export const EXPORT_FORMAT = 'scopone-archive';
+const b64 = (bytes) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
+function exportRecord(rec) {
+  return {
+    game_id: rec.game_id, started_at: rec.started_at, ended_at: rec.ended_at, level: rec.level,
+    seats: rec.seats, my_seat: rec.my_seat, dealer: rec.dealer, decks: b64(rec.decks), moves: b64(rec.moves),
+    lineups: rec.lineups.map((lu) => ({ index: lu.index, name: lu.name, label: lu.label, seats: lu.seats,
+                                        moves: lu.moves.map(b64) })),
+  };
+}
+
 async function archiveRoute(method, path, query) {
   let m;
+  if (path === 'archive/export') {
+    const all = ((await archiveOp('readonly', (store) => store.getAll())) || []).filter((r) => r.finished);
+    all.sort((a, b) => a.started_at - b.started_at);
+    return { format: EXPORT_FORMAT, version: 1, exported_at: Date.now() / 1000, games: all.map(exportRecord) };
+  }
   if (path === 'archive/my') {
     const all = (await archiveOp('readonly', (store) => store.getAll())) || [];
     all.sort((a, b) => b.started_at - a.started_at);
