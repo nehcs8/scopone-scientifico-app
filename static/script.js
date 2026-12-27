@@ -3323,7 +3323,7 @@ function _archRenderList() {
       <button class="pregame-btn blue" onclick="archiveSearch()">Find</button>
     </div>`;
   if (!_arch.games.length) {
-    body.innerHTML = search + '<p class="arch-note">No saved games yet: every game you play online is saved here.</p>';
+    body.innerHTML = search + '<p class="arch-note">No saved games yet: every game you finish is saved here.</p>';
     return;
   }
   const rows = _arch.games.map(g => {

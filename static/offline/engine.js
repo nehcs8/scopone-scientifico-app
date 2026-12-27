@@ -286,3 +286,81 @@ export function scoreHand(taken, scope) {
   for (const t of [0, 1]) total[t] += scope[t];
   return total;
 }
+
+// ── Saved games (same format as the server's game_store.py) ────────────────
+// A move is one byte: card (low 6 bits) | index among that card's valid actions (high 2 bits; 3 = the index follows
+// in the next byte). The options are ordered as on the server: by the captured cards (sorted), no capture as [-1].
+
+const optionKey = (a) => (a.capture === null ? [-1] : a.capture.slice().sort((x, y) => x - y));
+function cmpKey(a, b) {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+}
+
+/** The valid actions for one card, in the saved order. */
+export function moveOptions(state, card) {
+  return getValidActions(state).filter((a) => a.card === card).sort((x, y) => cmpKey(optionKey(x), optionKey(y)));
+}
+
+/** Bytes for `action` (call before applying it). */
+export function encodeMove(state, action) {
+  const key = optionKey(action);
+  const i = moveOptions(state, action.card).findIndex((a) => cmpKey(optionKey(a), key) === 0);
+  if (i < 0) throw new Error('Not a valid move');
+  return i < 3 ? [action.card | (i << 6)] : [action.card | (3 << 6), i];
+}
+
+/** Replay saved moves on the game's decks: { moves: [[seat, card, captured | null]], points, final }. */
+export function decodeGame(dealer, decks, bytes) {
+  const st = newGame(dealer, decks[0]);
+  const moves = [];
+  const points = [];
+  for (let i = 0; i < bytes.length; i++) {
+    if (st.phase === 'hand_over') startNextHand(st, decks[st.handNumber]);
+    const card = bytes[i] & 63;
+    let opt = bytes[i] >> 6;
+    if (opt === 3) opt = bytes[++i];
+    const action = moveOptions(st, card)[opt];
+    if (!action) throw new Error(`Saved move ${i} does not fit`);
+    moves.push([st.currentPlayer, card, action.capture === null ? null : action.capture.slice().sort((x, y) => x - y)]);
+    const result = applyAction(st, action);
+    if (result.handOver) points.push(categoryPoints(result.breakdown));
+  }
+  return { moves, points, final: [st.gameScores[0], st.gameScores[1]] };
+}
+
+/** The four hands as dealt from a game's decks: [hand][seat] -> cards. */
+export function dealsFromDecks(dealer, decks) {
+  const st = newGame(dealer, decks[0]);
+  const out = [[0, 1, 2, 3].map((s) => st.hands[s].slice())];
+  for (let h = 1; h < 4; h++) {
+    st.phase = 'hand_over';
+    startNextHand(st, decks[h]);
+    out.push([0, 1, 2, 3].map((s) => st.hands[s].slice()));
+  }
+  return out;
+}
+
+export const firstSeatOfHand = (dealer, hand) => mod4(mod4(dealer - hand) - 1);
+
+/** A deal's key, as on the server: the four hands in play order from the first player, each sorted. */
+export function dealKey(dealer, hand, cards) {
+  const f = firstSeatOfHand(dealer, hand);
+  return [0, 1, 2, 3].map((i) => cards[mod4(f - i)].slice().sort((x, y) => x - y).join(',')).join(';');
+}
+
+/** Points per hand <-> 12 bytes a hand (6 categories x 2 teams). */
+export function packPoints(points) {
+  const out = new Uint8Array(points.length * 12);
+  points.forEach((h, i) => CATEGORIES.forEach((c, j) => { out[i * 12 + 2 * j] = h[c][0]; out[i * 12 + 2 * j + 1] = h[c][1]; }));
+  return out;
+}
+export function unpackPoints(bytes) {
+  const out = [];
+  for (let i = 0; i + 12 <= bytes.length; i += 12) {
+    const h = {};
+    CATEGORIES.forEach((c, j) => { h[c] = [bytes[i + 2 * j], bytes[i + 2 * j + 1]]; });
+    out.push(h);
+  }
+  return out;
+}

@@ -6,6 +6,7 @@
 import {
   newGame, getValidActions, applyAction, startNextHand, shuffledDeck,
   SUITS, cardSuit, cardValue, PRIMIERA, CATEGORIES, categoryPoints,
+  encodeMove, decodeGame, dealsFromDecks, dealKey, firstSeatOfHand, packPoints, unpackPoints,
 } from './engine.js';
 import { PolicyNet, makePlayer } from './ai.js';
 
@@ -76,6 +77,7 @@ async function runSims(room) {
       const games = await simulate(lu, room.decks, room.firstDealer);
       if (simRoom !== room) return;             // a new game was started
       room.sims[lu.name] = games.map((g) => g.points);
+      room.simGames[lu.name] = games;
       if (lu === room.lineups[room.lineups.length - 1]) room.simPending = false;
       if (room.state.phase !== 'playing') broadcast(room);   // the recap is on screen: fill it in
     }
@@ -84,6 +86,7 @@ async function runSims(room) {
   } finally {
     room.simPending = false;
     if (rooms.get(room.id) === room && room.state.phase !== 'playing') broadcast(room);
+    if (room.state.phase === 'game_over') saveGame(room);   // the archived game gets its simulations
   }
 }
 
@@ -102,7 +105,22 @@ function expectedPoints(runs, k) {
   return { hand_xp: handXp, game_xp: gameXp };
 }
 
-/** The recap's comparison (server: _review_payload + game_store.compare), on the hands played so far only. */
+/** How `team` did in the hands played so far against the simulated games (server: game_store.compare). */
+function compare(played, runs, team, reference) {
+  const k = played.length;
+  const margins = runs.map((r) => margin(r.slice(0, k), team));
+  const n = margins.length;
+  const mean = margins.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(margins.reduce((a, m) => a + (m - mean) ** 2, 0) / (n - 1)) : 0;
+  const you = margin(played, team);
+  return {
+    team, reference, runs: n, hands: k, you_margin: you, bot_margin: mean,
+    bot_min: Math.min(...margins), bot_max: Math.max(...margins), bot_se: n > 1 ? sd / Math.sqrt(n) : null,
+    bot_wins: margins.filter((m) => m > 0).length, delta: you - mean, ...expectedPoints(runs, k),
+  };
+}
+
+/** The recap's comparison (server: _review_payload), on the hands played so far only. */
 function reviewPayload(room) {
   const st = room.state;
   if (st.phase === 'playing' || !room.humanSeats.size || !room.handPoints.length || !room.lineups.length) return null;
@@ -110,23 +128,9 @@ function reviewPayload(room) {
   const team = Math.min(...room.humanSeats) % 2;
   const ref = room.lineups[0];
   const refName = ref.seats[Math.min(...room.humanSeats)];
-  let out;
   const runs = room.sims[ref.name];
-  if (!runs) {
-    out = { pending: room.simPending, reference: refName, team, hands: k };
-  } else {
-    const margins = runs.map((r) => margin(r.slice(0, k), team));
-    const n = margins.length;
-    const mean = margins.reduce((a, b) => a + b, 0) / n;
-    const sd = n > 1 ? Math.sqrt(margins.reduce((a, m) => a + (m - mean) ** 2, 0) / (n - 1)) : 0;
-    const you = margin(room.handPoints, team);
-    out = {
-      team, reference: refName, runs: n, hands: k, you_margin: you, bot_margin: mean,
-      bot_min: Math.min(...margins), bot_max: Math.max(...margins), bot_se: n > 1 ? sd / Math.sqrt(n) : null,
-      bot_wins: margins.filter((m) => m > 0).length, delta: you - mean, ...expectedPoints(runs, k),
-      pending: room.simPending,
-    };
-  }
+  const out = runs ? { ...compare(room.handPoints, runs, team, refName), pending: room.simPending }
+                   : { pending: room.simPending, reference: refName, team, hands: k };
   out.lineups = room.lineups.filter((lu) => room.sims[lu.name]).map((lu) => ({
     name: lu.name, label: lu.label, seats: lu.seats, runs: room.sims[lu.name].length,
     ...expectedPoints(room.sims[lu.name], k),
@@ -135,12 +139,160 @@ function reviewPayload(room) {
   return out;
 }
 
-/** After every applied move: remember each hand's points as it ends. */
+/** Apply a move, keeping its saved form (one byte, see engine.encodeMove). */
+function doMove(room, action) {
+  room.moveBytes.push(...encodeMove(room.state, action));
+  return applyAction(room.state, action);
+}
+
+/** After every applied move: remember each hand's points as it ends; archive the game when it is over. */
 function afterMove(room, result) {
   if (result.handOver) {
     room.lastHandBreakdown = enhanceBreakdown(result.breakdown, room.state.taken);
     room.handPoints.push(categoryPoints(result.breakdown));
+    if (room.state.phase === 'game_over') saveGame(room);
   }
+}
+
+// ── Archive: finished games on this device (IndexedDB), served like the server's /api/archive ──
+// A record keeps what the server keeps (game_store.py), in the same formats: moves one byte each, points 12 bytes
+// a hand, the same deal and deck keys; plus the four decks (160 bytes), since games here are not seeded.
+// Simulated games: their moves, points and scores per lineup.
+let archiveDb = null;
+function openArchiveDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (!archiveDb) {
+    archiveDb = new Promise((resolve, reject) => {
+      const req = indexedDB.open('scopone-archive', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('games', { keyPath: 'game_id' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  return archiveDb;
+}
+
+async function archiveOp(mode, fn) {
+  const db = await openArchiveDb();
+  if (!db) return null;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('games', mode);
+    const req = fn(tx.objectStore('games'));
+    tx.oncomplete = () => resolve(req && req.result);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function sha1hex(text) {
+  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function saveGame(room) {
+  if (!room.humanSeats.size) return;
+  try {
+    const st = room.state;
+    const deals = dealsFromDecks(room.firstDealer, room.decks);
+    const dealKeys = deals.map((d, h) => dealKey(room.firstDealer, h, d));
+    const lineups = room.lineups.filter((lu) => room.simGames[lu.name]).map((lu) => ({
+      index: room.lineups.indexOf(lu), name: lu.name, label: lu.label, seats: lu.seats,
+      points: room.simGames[lu.name].map((g) => packPoints(g.points)),
+      finals: room.simGames[lu.name].map((g) => g.final),
+      moves: room.simGames[lu.name].map((g) => g.moves),
+    }));
+    let result = null;
+    const ref = room.lineups[0];
+    if (ref && room.sims[ref.name]) {
+      const team = Math.min(...room.humanSeats) % 2;
+      const c = compare(room.handPoints, room.sims[ref.name], team, ref.seats[Math.min(...room.humanSeats)]);
+      result = { reference: c.reference, teams: { [team]: { runs: c.runs, you_margin: c.you_margin, bot_margin: c.bot_margin,
+                                                             bot_se: c.bot_se, bot_wins: c.bot_wins, delta: c.delta } } };
+    }
+    const deckKey = (await sha1hex(dealKeys.join('|'))).slice(0, 16);
+    await archiveOp('readwrite', (store) => store.put({
+      game_id: room.gameId, mode: 'play', started_at: room.startedAt, ended_at: room.endedAt || (room.endedAt = Date.now() / 1000),
+      finished: true, level: room.level,
+      seats: [0, 1, 2, 3].map((s) => (room.humanSeats.has(s) ? { kind: 'human', username: 'You' } : { kind: 'bot', bot: room.aiNames[s] })),
+      my_seat: Math.min(...room.humanSeats), dealer: room.firstDealer, decks: Uint8Array.from(room.decks.flat()),
+      moves: Uint8Array.from(room.moveBytes), points: packPoints(room.handPoints),
+      score0: st.gameScores[0], score1: st.gameScores[1], result,
+      deal_keys: dealKeys, deck_key: deckKey, lineups,
+    }));
+  } catch (e) {
+    console.warn('[offline backend] could not archive the game', e);
+  }
+}
+
+const recDecks = (rec) => [0, 1, 2, 3].map((h) => Array.from(rec.decks.subarray(h * 40, h * 40 + 40)));
+const publicGame = (rec, hand) => ({
+  game_id: rec.game_id, mode: rec.mode, started_at: rec.started_at, ended_at: rec.ended_at, finished: rec.finished,
+  score0: rec.score0, score1: rec.score1, result: rec.result, my_seat: rec.my_seat, seats: rec.seats,
+  ...(hand !== undefined ? { hand, sims: rec.lineups.reduce((a, lu) => a + lu.finals.length, 0) } : {}),
+});
+
+function lineupStats(lu) {
+  const pts = lu.points.map(unpackPoints);
+  const n = pts.length;
+  return {
+    index: lu.index, name: lu.name, label: lu.label, seats: lu.seats, runs: n,
+    hand_xp: n ? pts[0].map((_, h) => Object.fromEntries(CATEGORIES.map((c) => [c, [0, 1].map((t) => pts.reduce((a, r) => a + r[h][c][t], 0) / n)]))) : [],
+    final_xp: n ? [0, 1].map((t) => lu.finals.reduce((a, f) => a + f[t], 0) / n) : null,
+    wins: [0, 1].map((t) => lu.finals.filter((f) => f[t] > f[1 - t]).length),
+  };
+}
+
+async function archiveRecord(id) {
+  const rec = await archiveOp('readonly', (store) => store.get(id));
+  if (!rec) throw new HttpError(404, 'Game not found');
+  return rec;
+}
+
+async function archiveRoute(method, path, query) {
+  let m;
+  if (path === 'archive/my') {
+    const all = (await archiveOp('readonly', (store) => store.getAll())) || [];
+    all.sort((a, b) => b.started_at - a.started_at);
+    const offset = Number(query.get('offset')) || 0;
+    const limit = Number(query.get('limit')) || 30;
+    return { games: all.slice(offset, offset + limit).map((r) => publicGame(r)) };
+  }
+  if ((m = path.match(/^archive\/games\/([^/]+)$/))) {
+    const rec = await archiveRecord(m[1]);
+    const decks = recDecks(rec);
+    const deals = dealsFromDecks(rec.dealer, decks);
+    return {
+      ...publicGame(rec), dealer: rec.dealer, deck_key: rec.deck_key, deals, deal_keys: rec.deal_keys,
+      first_seats: [0, 1, 2, 3].map((h) => firstSeatOfHand(rec.dealer, h)),
+      moves: decodeGame(rec.dealer, decks, rec.moves).moves, points: unpackPoints(rec.points),
+      lineups: rec.lineups.map(lineupStats),
+    };
+  }
+  if ((m = path.match(/^archive\/games\/([^/]+)\/sims\/(\d+)\/(\d+)$/))) {
+    const rec = await archiveRecord(m[1]);
+    const lu = rec.lineups.find((l) => l.index === Number(m[2]));
+    const moves = lu && lu.moves[Number(m[3])];
+    if (!moves) throw new HttpError(404, 'Simulation not found');
+    const d = decodeGame(rec.dealer, recDecks(rec), moves);
+    return { game_id: rec.game_id, lineup: lu.index, run: Number(m[3]), name: lu.name, label: lu.label, seats: lu.seats, ...d };
+  }
+  const all = async () => (await archiveOp('readonly', (store) => store.getAll())) || [];
+  if ((m = path.match(/^archive\/games\/([^/]+)\/matches$/))) {
+    const rec = await archiveRecord(m[1]);
+    const others = (await all()).filter((r) => r.game_id !== rec.game_id).sort((a, b) => a.started_at - b.started_at);
+    return {
+      game_id: rec.game_id, deck_key: rec.deck_key,
+      deck: others.filter((r) => r.deck_key === rec.deck_key).map((r) => publicGame(r)),
+      hands: rec.deal_keys.map((key, h) => ({ hand: h, games: others.filter((r) => r.deal_keys.includes(key)).map((r) => publicGame(r, r.deal_keys.indexOf(key))) })),
+    };
+  }
+  if (path === 'archive/search') {
+    const deal = query.get('deal'), deck = query.get('deck');
+    if (!deal === !deck) throw new HttpError(400, 'Give either deal or deck');
+    const rows = (await all()).sort((a, b) => a.started_at - b.started_at);
+    return { games: deal ? rows.filter((r) => r.deal_keys.includes(deal)).map((r) => publicGame(r, r.deal_keys.indexOf(deal)))
+                         : rows.filter((r) => r.deck_key === deck).map((r) => publicGame(r, null)) };
+  }
+  throw new HttpError(404, 'Not available in the offline app');
 }
 
 const rooms = new Map();
@@ -250,7 +402,7 @@ async function autoStepLoop(room) {
       if (st.phase !== 'playing' || room.humanSeats.has(st.currentPlayer)) return;
       const seat = st.currentPlayer;
       const action = room.ai[seat](st, getValidActions(st));
-      const result = applyAction(st, action);
+      const result = doMove(room, action);
       room.lastMove = moveInfo(seat, action, result);
       afterMove(room, result);
       broadcast(room);
@@ -289,6 +441,11 @@ async function createRoom(body) {
     lineups: [],
     sims: {},
     simPending: false,
+    simGames: {},
+    moveBytes: [],
+    gameId: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    startedAt: Date.now() / 1000,
+    endedAt: null,
     humanSeats: new Set(body.human_seats || []),
     playerSeats: {},
     ai: {},
@@ -323,7 +480,7 @@ async function createRoom(body) {
 
 function applyHuman(room, seat, action) {
   const st = room.state;
-  const result = applyAction(st, action);
+  const result = doMove(room, action);
   room.lastMove = moveInfo(seat, action, result);
   afterMove(room, result);
   broadcast(room);
@@ -349,8 +506,9 @@ function checkAuth(room, seat, playerId) {
   if (expected !== undefined && playerId !== expected) throw new HttpError(403, `Not authorized to play seat ${seat}`);
 }
 
-async function route(method, path, body) {
+async function route(method, path, body, query = new URLSearchParams()) {
   let m;
+  if (path.startsWith('archive/')) return archiveRoute(method, path, query);
   if (method === 'POST' && path === 'login') {
     return { player_id: 'local-player', username: (body.username || 'Player').trim() || 'Player' };
   }
@@ -429,7 +587,7 @@ async function route(method, path, body) {
     const seat = st.currentPlayer;
     if (room.humanSeats.has(seat)) throw new HttpError(400, `Seat ${seat} is human — use /play`);
     const action = room.ai[seat](st, getValidActions(st));
-    const result = applyAction(st, action);
+    const result = doMove(room, action);
     room.lastMove = moveInfo(seat, action, result);
     afterMove(room, result);
     broadcast(room);
@@ -489,7 +647,7 @@ export function install() {
     let body = {};
     try { body = init.body ? JSON.parse(init.body) : {}; } catch { /* ignore */ }
     try {
-      const data = await route(method, m[1], body);
+      const data = await route(method, m[1], body, new URL(url, document.baseURI).searchParams);
       return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch (e) {
       const status = e instanceof HttpError ? e.status : 500;

@@ -1,9 +1,10 @@
 // Background worker of the offline app: plays a game's deals bot-only, so the recap can compare you with LEONE
 // (the offline counterpart of the server's simulations, see backend.js runSims and server/game_store.py).
 // Message in:  { job, seats: [4 bot names], models: {name: url}, decks: [4 decks], dealer, runs }
-// Message out: { job, games: [{ points: [hand]{category: [t0, t1]}, final: [t0, t1] }] }  or  { job, error }
+// Message out: { job, games: [{ moves: Uint8Array (see engine.encodeMove), points: [hand]{category: [t0, t1]},
+//               final: [t0, t1] }] }  or  { job, error }
 
-import { newGame, startNextHand, getValidActions, applyAction, categoryPoints } from './engine.js';
+import { newGame, startNextHand, getValidActions, applyAction, categoryPoints, encodeMove } from './engine.js';
 import { PolicyNet, makePlayer } from './ai.js';
 
 const nets = new Map();
@@ -20,15 +21,18 @@ async function net(name, url) {
 function play(players, decks, dealer) {
   const st = newGame(dealer, decks[0]);
   const points = [];
+  const moves = [];
   while (st.phase !== 'game_over') {
     if (st.phase === 'hand_over') {
       startNextHand(st, decks[st.handNumber]);
       continue;
     }
-    const result = applyAction(st, players[st.currentPlayer](st, getValidActions(st)));
+    const action = players[st.currentPlayer](st, getValidActions(st));
+    moves.push(...encodeMove(st, action));
+    const result = applyAction(st, action);
     if (result.handOver) points.push(categoryPoints(result.breakdown));
   }
-  return { points, final: [st.gameScores[0], st.gameScores[1]] };
+  return { moves: Uint8Array.from(moves), points, final: [st.gameScores[0], st.gameScores[1]] };
 }
 
 self.onmessage = async ({ data }) => {
