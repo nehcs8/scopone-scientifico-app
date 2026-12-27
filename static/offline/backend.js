@@ -48,7 +48,7 @@ let simWorker = null;
 let simJobs = 0;
 const simWaiting = new Map();
 
-function simulate(lineup, decks, dealer) {
+function simulate(room, lineup, deck, hand) {
   if (!simWorker) {
     simWorker = new Worker(new URL('sim_worker.js', import.meta.url), { type: 'module' });
     simWorker.onmessage = ({ data }) => {
@@ -62,39 +62,50 @@ function simulate(lineup, decks, dealer) {
   for (const n of lineup.seats) models[n] = new URL(`static/models/${(AI_MODELS[n] || AI_MODELS.LEONE).file}`, document.baseURI).href;
   return new Promise((resolve, reject) => {
     simWaiting.set(job, { resolve, reject });
-    simWorker.postMessage({ job, seats: lineup.seats, models, decks, dealer, runs: SIM_RUNS });
+    simWorker.postMessage({ job, game: room.gameId, lineup: lineup.name, seats: lineup.seats, models, deck,
+                            dealer: room.firstDealer, hand, runs: SIM_RUNS });
   });
 }
 
 let simRoom = null;                // the newest game: an older one's simulations stop, so they don't hold it up
 
-async function runSims(room) {
+/** The current hand's deal is final (dealt, and a human dealer is done dealing): play it in every simulated game,
+ *  each going on from its previous hand (server: _start_hand_sims). Does nothing before that, or twice. */
+function simHand(room) {
+  const st = room.state;
+  if (!room.lineups.length || room.dealHold || st.phase !== 'playing' || st.playsInHand > 0 || room.simHand >= st.handNumber) return;
+  const hand = room.simHand = st.handNumber;
+  const deck = room.decks[hand].slice();
   simRoom = room;
-  const gen = ++room.simGen;                    // a newer run (the deals changed) replaces this one
-  room.sims = {};
-  room.simGames = {};
   room.simPending = true;
-  const stale = () => simRoom !== room || room.simGen !== gen;
+  room.simChain = room.simChain.then(() => simHandRun(room, hand, deck));
+}
+
+async function simHandRun(room, hand, deck) {
   try {
     for (const lu of room.lineups) {            // one after the other: the reference (compared with you) first
-      if (stale()) return;
-      const games = await simulate(lu, room.decks.map((d) => d.slice()), room.firstDealer);
-      if (stale()) return;                      // a new game was started, or the deals changed
+      if (simRoom !== room) return;             // a new game was started
+      const done = room.sims[lu.name];
+      if ((done ? done[0].length : 0) !== hand) continue;   // an earlier hand failed: this lineup stays incomplete
+      const games = await simulate(room, lu, deck, hand);
+      if (simRoom !== room) return;
       room.sims[lu.name] = games.map((g) => g.points);
       room.simGames[lu.name] = games;
-      if (lu === room.lineups[room.lineups.length - 1]) room.simPending = false;
       if (room.state.phase !== 'playing') broadcast(room);   // the recap is on screen: fill it in
     }
   } catch (e) {
     console.warn('[offline backend] simulations failed', e);
   } finally {
-    if (room.simGen === gen) {
+    if (room.simHand === hand) {               // no later hand waiting
       room.simPending = false;
       if (rooms.get(room.id) === room && room.state.phase !== 'playing') broadcast(room);
       if (room.state.phase === 'game_over') saveGame(room);   // the archived game gets its simulations
     }
   }
 }
+
+/** The lineups whose simulated games have played the first k hands. */
+const simsDone = (room, k) => room.lineups.filter((lu) => room.sims[lu.name] && room.sims[lu.name][0].length >= k);
 
 function margin(hands, team) {
   let m = 0;
@@ -134,10 +145,10 @@ function reviewPayload(room) {
   const team = Math.min(...room.humanSeats) % 2;
   const ref = room.lineups[0];
   const refName = ref.seats[Math.min(...room.humanSeats)];
-  const runs = room.sims[ref.name];
+  const runs = simsDone(room, k).includes(ref) ? room.sims[ref.name] : null;
   const out = runs ? { ...compare(room.handPoints, runs, team, refName), pending: room.simPending }
                    : { pending: room.simPending, reference: refName, team, hands: k };
-  out.lineups = room.lineups.filter((lu) => room.sims[lu.name]).map((lu) => ({
+  out.lineups = simsDone(room, k).map((lu) => ({
     name: lu.name, label: lu.label, seats: lu.seats, runs: room.sims[lu.name].length,
     ...expectedPoints(room.sims[lu.name], k),
   }));
@@ -200,7 +211,8 @@ async function saveGame(room) {
     const st = room.state;
     const deals = dealsFromDecks(room.firstDealer, room.decks);
     const dealKeys = deals.map((d, h) => dealKey(room.firstDealer, h, d));
-    const lineups = room.lineups.filter((lu) => room.simGames[lu.name]).map((lu) => ({
+    const complete = simsDone(room, room.handPoints.length);
+    const lineups = complete.map((lu) => ({
       index: room.lineups.indexOf(lu), name: lu.name, label: lu.label, seats: lu.seats,
       points: room.simGames[lu.name].map((g) => packPoints(g.points)),
       finals: room.simGames[lu.name].map((g) => g.final),
@@ -208,7 +220,7 @@ async function saveGame(room) {
     }));
     let result = null;
     const ref = room.lineups[0];
-    if (ref && room.sims[ref.name]) {
+    if (ref && complete.includes(ref)) {
       const team = Math.min(...room.humanSeats) % 2;
       const c = compare(room.handPoints, room.sims[ref.name], team, ref.seats[Math.min(...room.humanSeats)]);
       result = { reference: c.reference, teams: { [team]: { runs: c.runs, you_margin: c.you_margin, bot_margin: c.bot_margin,
@@ -442,16 +454,18 @@ function snapshotDeal(room) {
     const t = setTimeout(() => { if (room.dealHold && room.state.handNumber === hand) releaseDeal(room); }, DEAL_HOLD_MS);
     if (t && t.unref) t.unref();               // (Node tests: don't keep the process alive)
   }
+  simHand(room);
 }
 
 function releaseDeal(room) {
   room.dealHold = false;
+  simHand(room);
   broadcast(room);
   triggerAutoStep(room);
 }
 
 async function createRoom(body) {
-  // The four hands' decks are drawn now, so the simulations can play the same deals
+  // The four hands' decks are drawn now (the simulations get each one when its hand is dealt, see simHand)
   const decks = [0, 1, 2, 3].map(() => shuffledDeck());
   const room = {
     id: `L${String(nextRoomNo++).padStart(3, '0')}`,
@@ -463,7 +477,8 @@ async function createRoom(body) {
     lineups: [],
     sims: {},
     simPending: false,
-    simGen: 0,
+    simHand: -1,
+    simChain: Promise.resolve(),
     dealHold: false,
     simGames: {},
     moveBytes: [],
@@ -496,7 +511,7 @@ async function createRoom(body) {
   rooms.set(room.id, room);
   if (room.humanSeats.size && typeof Worker !== 'undefined') {
     room.lineups = makeLineups([0, 1, 2, 3].map((s) => (room.humanSeats.has(s) ? null : room.aiNames[s])));
-    runSims(room);
+    simHand(room);
   }
   triggerAutoStep(room);
   return { room_id: room.id };
@@ -566,8 +581,7 @@ async function route(method, path, body, query = new URLSearchParams()) {
       [st.hands[sa][ra], st.hands[sb][rb]] = [st.hands[sb][rb], st.hands[sa][ra]];
       const deck = room.decks[st.handNumber];
       [deck[pos], deck[other]] = [deck[other], deck[pos]];
-      room.dealHands = [0, 1, 2, 3].map((s) => st.hands[s].slice());
-      if (room.lineups.length) runSims(room);    // the deals changed: simulate them again
+      room.dealHands = [0, 1, 2, 3].map((s) => st.hands[s].slice());   // (the simulations get the deck once dealt)
     }
     return { card: shown ? cardDict(card) : null, dealt_hand: st.hands[st.dealer].map(cardDict) };
   }
