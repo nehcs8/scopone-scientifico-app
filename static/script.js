@@ -140,6 +140,7 @@ function buildModelOptions(selectedType) {
     return `
       <option value="HEUR_V1"    ${selectedType==='HEUR_V1'   ?'selected':''}>Heuristic V1</option>
       <option value="HEUR_V2"    ${selectedType==='HEUR_V2'   ?'selected':''}>Heuristic V2</option>
+      <option value="HEUR_V3"    ${selectedType==='HEUR_V3'   ?'selected':''}>Heuristic V3</option>
       <option value="RANDOM"     ${selectedType==='RANDOM'    ?'selected':''}>Random</option>
     `;
   }
@@ -160,6 +161,15 @@ function buildModelOptions(selectedType) {
   if (g.heuristic && g.heuristic.length > 0) {
     html += '<optgroup label="Heuristic AIs">';
     for (const model of g.heuristic) {
+      html += `<option value="${model}" ${selectedType===model?'selected':''}>${model}</option>`;
+    }
+    html += '</optgroup>';
+  }
+
+  // Production networks (CHAMPION, ELITE, VETERAN, DISTILL_V3)
+  if (g.production && g.production.length > 0) {
+    html += '<optgroup label="Production networks">';
+    for (const model of g.production) {
       html += `<option value="${model}" ${selectedType===model?'selected':''}>${model}</option>`;
     }
     html += '</optgroup>';
@@ -478,6 +488,7 @@ const AI_LEVELS = {
   easy:   { model: 'PULCINO', label: '🐣 Pulcino (easy)' },
   medium: { model: 'VOLPE',   label: '🦊 Volpe (medium)' },
   hard:   { model: 'LEONE',   label: '🦁 Leone (hard)' },
+  expert: { model: 'DRAGO',   label: '🐉 Drago (expert)' },
 };
 
 // You at P0 with an AI partner at P2 against two AIs at P1/P3, all playing at the chosen level

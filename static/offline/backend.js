@@ -18,6 +18,7 @@ export const AI_MODELS = {
   PULCINO: { file: 'pulcino.bin', level: 'easy' },
   VOLPE: { file: 'volpe.bin', level: 'medium' },
   LEONE: { file: 'leone.bin', level: 'hard' },
+  DRAGO: { file: 'drago.bin', level: 'expert' },
 };
 let aiDelayMs = 800;
 /** Test hook: shorten the pause before each AI move. */

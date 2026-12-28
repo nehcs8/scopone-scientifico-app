@@ -1,6 +1,6 @@
 // Service worker for the offline web app / iOS home-screen app. The build copies this to <app root>/sw.js.
 // Everything the game needs (UI, JS engine, model weights) is precached, so it runs with no network at all.
-const CACHE_NAME = 'scopone-offline-v15';
+const CACHE_NAME = 'scopone-offline-v17';
 const ASSETS = [
   './',
   'index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   'static/models/pulcino.bin',
   'static/models/volpe.bin',
   'static/models/leone.bin',
+  'static/models/drago.bin',
   'static/icons/icon-180.png',
   'static/icons/icon-192.png',
   'static/icons/icon-512.png',

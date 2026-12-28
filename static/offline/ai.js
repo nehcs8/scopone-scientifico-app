@@ -146,12 +146,22 @@ export function sampleMasked(logits, validCards, rng = Math.random) {
   return validCards[validCards.length - 1];
 }
 
-/** Wrap a network as a player: (state, actions) -> action. */
-export function makePlayer(net, rng = Math.random) {
+/** The most likely legal card; ties go to the lowest card index, like torch argmax. */
+export function argmaxMasked(logits, validCards) {
+  let best = -1;
+  for (const c of validCards) {
+    if (best < 0 || logits[c] > logits[best] || (logits[c] === logits[best] && c < best)) best = c;
+  }
+  return best;
+}
+
+/** Wrap a network as a player: (state, actions) -> action. Greedy (most likely card) like the
+ * Python make_ppo_player; pass greedy = false to sample from the policy instead. */
+export function makePlayer(net, greedy = true, rng = Math.random) {
   return (state, actions) => {
     const validCards = [...new Set(actions.map((a) => a.card))];
     const logits = net.logits(observation(state, state.currentPlayer));
-    const card = sampleMasked(logits, validCards, rng);
+    const card = greedy ? argmaxMasked(logits, validCards) : sampleMasked(logits, validCards, rng);
     return selectCapture(actions.filter((a) => a.card === card), state);
   };
 }

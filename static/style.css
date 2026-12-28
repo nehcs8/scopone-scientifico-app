@@ -57,6 +57,7 @@ button { font-family: inherit; }
 .pregame-btn.green  { background: #3a6e3a; } .pregame-btn.green:hover  { background: #4a8e4a; }
 .pregame-btn.blue   { background: #2a5a8a; } .pregame-btn.blue:hover   { background: #3a7aaa; }
 .pregame-btn.purple { background: #5a3a8a; } .pregame-btn.purple:hover { background: #7a5aaa; }
+.pregame-btn.red    { background: #8a2e2a; } .pregame-btn.red:hover    { background: #aa4a44; }
 .pregame-btn.grey   { background: #555;    } .pregame-btn.grey:hover   { background: #777;    }
 .pregame-divider {
   display: flex; align-items: center; gap: 10px; color: #555; font-size: 0.8rem;
